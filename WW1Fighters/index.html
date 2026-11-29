@@ -505,22 +505,22 @@ var Laya = window.Laya = function(t) {
           state: 3
         }], this.britainTree = [{
           id: "plane56",
-          state: 1
+          state: 0
         }, {
           id: "plane55",
           state: 0
         }, {
           id: "plane54",
-          state: 3
+          state: 0
         }, {
           id: "plane57",
           state: 0
         }, {
           id: "plane58",
-          state: 3
+          state: 0
         }, {
           id: "plane59",
-          state: 0
+          state: 3
         }, {
           id: "plane63",
           state: 1
@@ -535,7 +535,7 @@ var Laya = window.Laya = function(t) {
           state: 0
         }, {
           id: "plane64",
-          state: 1
+          state: 0
         }, {
           id: "plane65",
           state: 0
@@ -547,13 +547,13 @@ var Laya = window.Laya = function(t) {
           state: 0
         }, {
           id: "plane67",
-          state: 0
+          state: 3
         }], this.japanTree = [{
           id: "plane70",
           state: 1
         }, {
           id: "plane71",
-          state: 0
+          state: 3
         }, {
           id: "plane69",
           state: 0
@@ -562,19 +562,19 @@ var Laya = window.Laya = function(t) {
           state: 0
         }, {
           id: "plane73",
-          state: 3
+          state: 0
         }, {
           id: "plane74",
-          state: 3
+          state: 0
         }, {
           id: "plane75",
-          state: 0
+          state: 3
         }, {
           id: "plane76",
           state: 0
         }, {
           id: "plane77",
-          state: 1
+          state: 0
         }, {
           id: "plane78",
           state: 0
@@ -586,7 +586,7 @@ var Laya = window.Laya = function(t) {
           state: 0
         }, {
           id: "plane81",
-          state: 1
+          state: 0
         }, {
           id: "plane82",
           state: 0
@@ -1024,6 +1024,15 @@ var Laya = window.Laya = function(t) {
             if (arr) for (var k = 0; k < arr.length; k++)
               if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
           }));
+        // v1.3.0 骨架图金币机（英 Vampire/Lancaster、日 A6M2-N/N1K1）：
+        // 和原版美/德金币机一样 state 3 = 直接金币购买，不参与研发依赖、也不需要军功。
+        // 骨架重置前的老存档里这些飞机仍是 locked(0)，会误报「尚未达到研发条件」，一次性纠正。
+        !t.storage.__wbGoldColFix3 && (t.storage.__wbGoldColFix3 = !0,
+          [["britainTree", ["plane59", "plane67"]], ["japanTree", ["plane71", "plane75"]]].forEach(function(pair) {
+            var arr = t.storage[pair[0]];
+            if (arr) for (var k = 0; k < arr.length; k++)
+              if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
+          }));
       }, t.init = function() {
         t.storage = Q.getJSON("Dogfight"), t.storage || (t.storage = new c, Q.setJSON("Dogfight", t.storage)), t.storage.__wb_testTree || (t.storage.__wb_testTree = [{
           id: "plane14",
@@ -1288,10 +1297,17 @@ var Laya = window.Laya = function(t) {
         id: "east",
         name: "你在玩东方吗？",
         desc: "在关卡 0-8 中无伤"
-      }, {
+      },       {
         id: "ace",
         name: "谁才是挑战者",
         desc: "在关卡 0-8 中击落所有敌机"
+      },
+      // 隐藏成就：未达成时档案里只显示「？？？」，达成后揭晓（2026-11-29）
+      {
+        id: "a9",
+        name: "按兵不动",
+        desc: "开局 30 秒内不使用主武器或副武器",
+        hidden: !0
       }],
       // ========== 作弊标记：使用过作弊的存档永久关闭成就 ==========
       t.wbCheatOn = function() {
@@ -12254,6 +12270,8 @@ var Laya = window.Laya = function(t) {
         }
         // 成就「王牌飞行员的开端」：开启任意一局游戏
         y.wbAchTry("a0", !0);
+        // 隐藏成就「按兵不动」：开局 30 秒内不使用主/副武器（暂停不计时；只统计玩家 P1）
+        this.__wbStillMs = 0, this.__wbStillFired = !1, this.__wbStillDone = !1;
         // 设施任务：把标记为 wbTask 的设施 id 收集起来（同关可有多个设施，全部摧毁才进入返航阶段）
         this.__wbFacIds = {};
         if (this.__wbFacility) for (var wb in t.object) if (t.object[wb] && "1" == t.object[wb].wbTask) this.__wbFacIds[t.object[wb].id] = !0;
@@ -12668,14 +12686,25 @@ var Laya = window.Laya = function(t) {
           st.flyTime || (st.flyTime = [0, 0, 0, 0]), ti >= 0 && ti <= 3 && (st.flyTime[ti] = (st.flyTime[ti] || 0) + i.timer.delta);
           // 成就「无伤」：自机血量低于开局血量即算受过伤（着火/爆炸等持续伤害同样计入）
           if (!this.__wbHurt && this.role.hp < (null == this.__wbHp0 ? (this.__wbHp0 = this.role.hp) : this.__wbHp0)) this.__wbHurt = !0;
+          // 隐藏成就「按兵不动」：累计未暂停的 30 秒；到点且期间 P1 主/副武器都没开过火 → 解锁
+          if (!this.__wbStillDone) {
+            if (this.bCutscene) this.__wbStillMs = 0;
+            else {
+              this.__wbStillMs += i.timer.delta;
+              if (this.__wbStillMs >= 3e4) {
+                this.__wbStillDone = !0;
+                this.__wbStillFired || y.wbAchTry("a9", !0)
+              }
+            }
+          }
           // 摄像机：分屏——P1 左半屏 / P2 右半屏各自跟随；一方坠机后其半屏跟随存活者
           var cx = this.role.x, cy = this.role.y;
           this.role2 && this.p1Dead && !this.p2Dead && (cx = this.role2.x, cy = this.role2.y);
           if (this.wbUpdateNight(), this.gScene.update(i.timer.delta), this.gScene.setViewPortCenter(cx, cy), this.battleUI.update(i.timer.delta), this.updateP2Hud(), this.updateSplitView(), this.wbUpdateFog(), this.bShoot && !this.p1Dead) {
             var t = this.role.getGun(0);
-            t && (t.isChamberEmpty ? this.battleUI.showWarning("主武器没弹药啦！") : t.shoot())
+            t && (t.isChamberEmpty ? this.battleUI.showWarning("主武器没弹药啦！") : (this.__wbStillFired = !0, t.shoot()))
           }
-          if (this.bBomb && !this.p1Dead && this.role.gunArr.length > 1 && (t = this.role.getGun(1), t && (t.isChamberEmpty ? this.battleUI.showWarning("副武器没弹药啦！") : t.shoot())),
+          if (this.bBomb && !this.p1Dead && this.role.gunArr.length > 1 && (t = this.role.getGun(1), t && (t.isChamberEmpty ? this.battleUI.showWarning("副武器没弹药啦！") : (this.__wbStillFired = !0, t.shoot()))),
           // P2 开火（N 主武器 / M 副武器）
           this.role2 && !this.p2Dead) {
             var g2;
@@ -20243,7 +20272,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.2.32",
+        window.WB_VERSION = window.WB_VERSION || "1.3.0",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21181,54 +21210,43 @@ s.showTaskInfo = function() {
       // 若该行 4 列都占满（英系 V 级有 5 架），多出的那架下移到相邻行的空位，等级保持不变。
       britain: {
         country: 3,
+        // ===== 骨架图重置（v1.3.0，2026-11-29）=====
+        // 位置/等级/研发费/金币机身份按优化后骨架图；typeCode 为游戏原值（战斗逻辑依赖，不可改）
         layout: [
-          // 金币战机列：喷火(V,880金) / 流星(VI,1100金)，金币直购、无前置依赖
-          {id:"plane54", typeCode:1, x:70,   y:294, gold:!0},
-          {id:"plane58", typeCode:1, x:70,   y:392, gold:!0},
-          // II 级（英系无 I 级，II 级顶到第一行）
-          {id:"plane63", typeCode:2, x:400,  y:0},
-          // III 级
-          {id:"plane56", typeCode:1, x:730,  y:98},
-          {id:"plane64", typeCode:3, x:1060, y:98},
-          // IV 级：两架攻击机撞车，英俊战士溢出到金币列
-          {id:"plane61", typeCode:2, x:70,   y:196},
-          {id:"plane60", typeCode:2, x:400,  y:196},
-          {id:"plane55", typeCode:1, x:730,  y:196},
-          {id:"plane65", typeCode:3, x:1060, y:196},
-          // V 级
-          {id:"plane62", typeCode:2, x:400,  y:294},
-          {id:"plane57", typeCode:1, x:730,  y:294},
-          {id:"plane66", typeCode:3, x:1060, y:294},
-          // VI 级：V 级有两架轰炸机（哈利法克斯/斯特林），斯特林下移到 VI 行攻击机空位，等级仍为 V
-          {id:"plane68", typeCode:3, x:400,  y:392},
-          {id:"plane59", typeCode:1, x:730,  y:392},
-          {id:"plane67", typeCode:3, x:1060, y:392}
+          {id:"plane63", typeCode:2, x:400,  y:0},    // Swordfish 剑鱼  L1 攻击
+          {id:"plane55", typeCode:1, x:730,  y:98},   // Hurricane 飓风  L2 战斗
+          {id:"plane56", typeCode:1, x:400,  y:98},   // Defiant 无畏    L2 战斗
+          {id:"plane54", typeCode:1, x:730,  y:196},  // Spitfire 喷火   L3 战斗
+          {id:"plane61", typeCode:2, x:400,  y:196},  // Beaufighter     L3 攻击
+          {id:"plane64", typeCode:3, x:1060, y:196},  // Blenheim        L3 轰炸
+          {id:"plane60", typeCode:2, x:400,  y:294},  // Typhoon 台风    L4 攻击
+          {id:"plane65", typeCode:3, x:1060, y:294},  // Wellington      L4 轰炸
+          {id:"plane57", typeCode:1, x:730,  y:392},  // SeaFury 海怒    L5 战斗
+          {id:"plane62", typeCode:2, x:400,  y:392},  // Mosquito 蚊式   L5 攻击
+          {id:"plane68", typeCode:3, x:1060, y:392},  // Stirling 斯特林 L5 轰炸
+          {id:"plane59", typeCode:1, x:70,   y:392, gold:!0},  // Vampire 吸血鬼（金币机）
+          {id:"plane58", typeCode:1, x:730,  y:490},  // Meteor 流星     L6 战斗
+          {id:"plane66", typeCode:3, x:1060, y:490},  // Halifax        L6 轰炸
+          {id:"plane67", typeCode:3, x:70,   y:490, gold:!0}   // Lancaster 兰开斯特（金币机）
         ]
       },
       japan: {
         country: 4,
         layout: [
-          // 金币战机列：钟馗(IV,660金) / 五式战(V,880金)，金币直购、无前置依赖
-          {id:"plane73", typeCode:1, x:70,   y:294, gold:!0},
-          {id:"plane74", typeCode:1, x:70,   y:392, gold:!0},
-          // I 级
-          {id:"plane70", typeCode:1, x:730,  y:0},
-          // II 级：两架攻击机撞车，九七舰攻溢出到轰炸机列
-          {id:"plane77", typeCode:2, x:400,  y:98},
-          {id:"plane78", typeCode:2, x:1060, y:98},
-          // III 级：两架攻击机撞车，彗星溢出到轰炸机列
-          {id:"plane79", typeCode:2, x:400,  y:196},
-          {id:"plane71", typeCode:1, x:730,  y:196},
-          {id:"plane80", typeCode:2, x:1060, y:196},
-          // IV 级：两架战斗机撞车，隼溢出到攻击机列
-          {id:"plane72", typeCode:1, x:400,  y:294},
-          {id:"plane69", typeCode:1, x:730,  y:294},
-          {id:"plane81", typeCode:3, x:1060, y:294},
-          // V 级
-          {id:"plane75", typeCode:1, x:730,  y:392},
-          {id:"plane82", typeCode:3, x:1060, y:392},
-          // VI 级
-          {id:"plane76", typeCode:1, x:730,  y:490}
+          {id:"plane70", typeCode:1, x:730,  y:0},    // A1N           L1 战斗
+          {id:"plane69", typeCode:1, x:730,  y:98},   // A6M 零战      L2 战斗
+          {id:"plane77", typeCode:2, x:400,  y:98},   // D3A 九九舰爆  L2 攻击
+          {id:"plane72", typeCode:1, x:730,  y:196},  // Ki43 隼       L3 战斗
+          {id:"plane78", typeCode:2, x:400,  y:196},  // B5N 九七舰攻  L3 攻击
+          {id:"plane71", typeCode:1, x:70,   y:196, gold:!0},  // A6M2-N 二式水战（金币机）
+          {id:"plane73", typeCode:1, x:730,  y:294},  // Ki44 钟馗     L4 战斗
+          {id:"plane80", typeCode:2, x:400,  y:294},  // D4Y 彗星      L4 攻击
+          {id:"plane81", typeCode:3, x:1060, y:294},  // G3M 九六陆攻  L4 轰炸
+          {id:"plane74", typeCode:1, x:730,  y:392},  // Ki100 五式战  L5 战斗
+          {id:"plane79", typeCode:2, x:400,  y:392},  // B6N 天山      L5 攻击
+          {id:"plane82", typeCode:3, x:1060, y:392},  // G4M 一式陆攻  L5 轰炸
+          {id:"plane75", typeCode:1, x:70,   y:392, gold:!0},  // N1K1 紫电（金币机）
+          {id:"plane76", typeCode:1, x:730,  y:490}   // J7W 震电      L6 战斗
         ]
       }
     },
@@ -22411,6 +22429,9 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.3.0  增加了一个隐藏成就。",
+          "v1.3.0  部分图像升级。",
+          "v1.3.0  英系战机、日系战机研发骨架重置。",
           "v1.2.32  新增更新日志；优化章节列表显示，未解锁内容不再留下空白行；关卡 BGM 恢复全体随机播放，并加入两首新曲。",
           "v1.2.31  修复 5-1、5-5 等多目标保护关卡「死一个目标就失败」，改为保护目标全灭才判负；7-7 目标计数修正。",
           "v1.2.30  优化存档校验机制，提升数据安全性。",
@@ -23212,12 +23233,14 @@ s.showTaskInfo = function() {
             it = new Gi;
           it.size(aw, 56), it.pos(10, 10 + k * 62),
           it.graphics.drawRect(0, 0, aw, 56, got ? "#16324a" : "#0c1a26", got ? "#e8c56a" : "#24384a", got ? 2 : 1), ac.addChild(it);
+          // 隐藏成就：未达成时不泄露名称/描述/进度，达成后才揭晓
+          var hid = !!(c2[k].hidden && !got), shidName = hid ? "？？？" : c2[k].name, shidDesc = hid ? "隐藏成就 · 达成后揭晓" : c2[k].desc;
           var nm = new us;
-          nm.text = (got ? "★ " : "☆ ") + c2[k].name, nm.font = "SimHei", nm.fontSize = 16, nm.bold = !0, nm.color = got ? "#ffd75e" : "#8fb0c8", nm.x = 10, nm.y = 6, nm.width = 140, it.addChild(nm);
+          nm.text = (got ? "★ " : "☆ ") + shidName, nm.font = "SimHei", nm.fontSize = 16, nm.bold = !0, nm.color = got ? "#ffd75e" : "#8fb0c8", nm.x = 10, nm.y = 6, nm.width = 140, it.addChild(nm);
           var ds = new us;
-          ds.text = c2[k].desc, ds.font = "SimHei", ds.fontSize = 13, ds.color = got ? "#cfe4f5" : "#7f9cb2", ds.x = 10, ds.y = 29, ds.width = 210, it.addChild(ds);
+          ds.text = shidDesc, ds.font = "SimHei", ds.fontSize = 13, ds.color = got ? "#cfe4f5" : "#7f9cb2", ds.x = 10, ds.y = 29, ds.width = 210, it.addChild(ds);
           var pg = new us;
-          pg.text = got ? "已达成" : (prog || ""), pg.font = "SimHei", pg.fontSize = 13, pg.bold = got, pg.color = got ? "#ffd75e" : "#5f7d94", pg.x = 106, pg.y = 8, pg.width = 114, pg.align = "right", it.addChild(pg)
+          pg.text = got ? "已达成" : (hid ? "" : (prog || "")), pg.font = "SimHei", pg.fontSize = 13, pg.bold = got, pg.color = got ? "#ffd75e" : "#5f7d94", pg.x = 106, pg.y = 8, pg.width = 114, pg.align = "right", it.addChild(pg)
         }
         // 滚轮 + 拖拽：都用原生事件（Laya 命中检测在某些界面链路上不可靠）
         var self = this;
