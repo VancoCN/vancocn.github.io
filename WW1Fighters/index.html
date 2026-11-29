@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
+<script>
+if (location.protocol === 'file:') {
+  location.replace('../game/game_offline.html');
+}
+</script>
+
 <meta charset='utf-8'/>
 <title>格斗战机大作战 - 本地离线版</title>
 <meta name='renderer' content='webkit'>
@@ -12274,14 +12280,14 @@ var Laya = window.Laya = function(t) {
         }
         // 教学关：showTaskInfo 在双人分支之前就跑过一次（当时 role2 还没生成），这里进分屏后重建两侧教学条
         "teach" == this.taskType && (this.buildTeachBar(), this.showTaskInfo());
-        // BGM：终章曲 bgMusic4 只在最后一章（第九章 消灭残敌，id 97~108）播放；
-        // 其余关卡（含训练场 / 第 6~8 章）从战斗池 [1,2,3,5] 随机，5 = KIZUNA Resolution（2026-09-29 加入）
-        var a = null != t.chapter ? this.wbBgmPick(parseInt(t.chapter)) : this.wbBgmPick(Math.floor((parseInt(t.id) - 1) / 12));
+        // BGM：所有关卡（含训练场 / 终章）统一从战斗池随机播放（2026-11-29）
+        // 战斗池 [1,2,3,5,6,7]；终章曲 bgMusic4 已移出随机池，不再专属第九章
+        var a = this.wbBgmPick();
         this.bgmIndex = a, i.timer.frameLoop(1, this, this.onUpdate), i.stage.on("keydown", this, this.onKeyDown), i.stage.on("keyup", this, this.onKeyUp), this.showIntro()
       },
-      // BGM 选择（0 基章号）：8（第九章 消灭残敌，id 97~108）-> 终章曲 bgMusic4；否则战斗池 [1,2,3,5] 均匀随机
+      // BGM 选择：全体关卡均匀随机，参数仅为兼容旧调用保留（忽略）
       s.wbBgmPick = function(t) {
-        return 8 == t ? 4 : [1, 2, 3, 5][Math.floor(4 * Math.random())]
+        return [1, 2, 3, 5, 6, 7][Math.floor(6 * Math.random())]
       }, s.showIntro = function() {
         var t = this.missionCfg,
           e = parseInt(t.id) || 0,
@@ -20237,7 +20243,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.2.30",
+        window.WB_VERSION = window.WB_VERSION || "1.2.32",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21639,11 +21645,15 @@ s.showTaskInfo = function() {
           n.state = (y.storage.missionCfg[s] || { state: n.state }).state
         }
         // 第六章《帝国苍穹》默认隐藏：隐藏章节序列码（需管理员）可解锁（2026-10-11）
-        // 不删数组、只置 hidden=true → dataSource setter 设 visible=false → 章节列表里那一格留空但其他章节位置不变
+        // 2026-11-29：未解锁时整条从列表数据中剔除，不再留一个 visible=false 的空格；
+        // 全量数据存到 __wbAllChapters，序列码解锁时原样插回，章节 index 不变。
         y.storage.__wb_chapter6Unlock || (t[6].hidden = true);
         t[6].money2 = 120, // 第六章：银币 49000 + 金币 120（state 3 = 双币同时支付）
+        this.__wbAllChapters = t;
+        var wbVisibleChapters = [];
+        for (var wvc = 0; wvc < t.length; wvc++) if (!t[wvc].hidden) wbVisibleChapters.push(t[wvc]);
 
-        this.chapterList.array = t, this.on("select", this, this.onSelectChapter), this.itemArr = [this.map1, this.map2, this.map3, this.map4, this.map5, this.map6, this.map7, this.map8, this.map9, this.map10, this.map11, this.map12];
+        this.chapterList.array = wbVisibleChapters, this.on("select", this, this.onSelectChapter), this.itemArr = [this.map1, this.map2, this.map3, this.map4, this.map5, this.map6, this.map7, this.map8, this.map9, this.map10, this.map11, this.map12];
         for (var r = 0; r < this.itemArr.length; r++) {
           var a = this.itemArr[r];
           a.init(r), a.on("click", this, this.onGameStart), a.on("mouseover", this, this.onItemOver)
@@ -21787,6 +21797,15 @@ s.showTaskInfo = function() {
         }
       },       s.refresh = function() {
         this.initTwoPlayerUI && this.initTwoPlayerUI(), this.setSelectChapter(this.lastSel)
+      }, s.wbRefreshChapterList = function() {
+        // 按 hidden 标记重建 chapterList.array：未解锁第六章不再占一个空行（2026-11-29）
+        var all = this.__wbAllChapters;
+        if (!all || !this.chapterList) return;
+        var vis = [];
+        for (var i = 0; i < all.length; i++) if (!all[i].hidden) vis.push(all[i]);
+        this.chapterList.array = vis;
+        this.chapterList.refresh && this.chapterList.refresh();
+        this.wbChUpdateBar && this.wbChUpdateBar()
       }, s.setSelectChapter = function(t) {
         e.chapterIndex = t.index, null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
         var o = 0 === e.chapterIndex && y.storage.missionCfg[9] && y.storage.missionCfg[9].curGate >= 12;
@@ -22354,6 +22373,16 @@ s.showTaskInfo = function() {
         if (!this.__wbMobile) {
           this.twoPlayerBtn = new hn("main/btn2Skin.png", y.storage.__wb_twoPlayer ? "单人模式" : "双人模式"), this.twoPlayerBtn.on("click", this, this.onTwoPlayerClick), this.addChild(this.twoPlayerBtn), this.placeTwoPlayerBtn()
         }
+        // 更新日志按钮：左侧按钮串，放在双人切换（或帮助说明）上方一格（2026-11-29）
+        // helpBtn 是 UI 声明的 ScaleButton，anchor 默认 .5（x/y 是中心）；这里换算成左上角再排，避免按钮歪掉
+        this.changelogBtn = new hn("main/btn2Skin.png", "更新日志");
+        var hb0 = this.helpBtn,
+          hbLeft0 = hb0.x - (hb0.anchorX || 0) * hb0.width,
+          hbTop0 = hb0.y - (hb0.anchorY || 0) * hb0.height;
+        this.changelogBtn.anchorX = this.changelogBtn.anchorY = 0, this.changelogBtn.labelSize = 20, this.changelogBtn.labelFont = "SimHei", this.changelogBtn.labelColors = "#ffffff,#ffffff,#ffffff,#888888";
+        this.changelogBtn.size(hb0.width, hb0.height);
+        this.changelogBtn.pos(hbLeft0, hbTop0 - (this.twoPlayerBtn ? 2 : 1) * (hb0.height + 18));
+        this.changelogBtn.on("click", this, this.showChangelog), this.addChild(this.changelogBtn)
       }
       n(e, "com.ocean.ui.StartUI", t);
       var s = e.prototype;
@@ -22365,6 +22394,49 @@ s.showTaskInfo = function() {
         b.showWindow(or)
       }, s.onHelpBtnClick = function() {
         b.showWindow(Zn)
+      }, s.showChangelog = function() {
+        // 更新日志面板：主界面左侧「更新日志」按钮打开，滚轮翻页（2026-11-29）
+        if (this.changelogPanel) return;
+        var W = 900, H = 620, sw = i.stage.width, sh = i.stage.height,
+          mask = new Gi;
+        mask.mouseEnabled = !0, mask.graphics.drawRect(-600, -600, sw + 1200, sh + 1200, "#000000"), mask.alpha = .72, mask.on("click", this, this.closeChangelog), i.stage.addChild(mask), this.changelogPanel = mask;
+        var box = new Gi;
+        box.size(W, H).pos((sw - W) / 2, (sh - H) / 2), box.graphics.drawRect(0, 0, W, H, "#0e2436f8", "#e8c56a", 3), box.mouseEnabled = !0, i.stage.addChild(box), this.changelogBox = box;
+        var title = new us;
+        title.text = "更 新 日 志  (v" + (window.WB_VERSION || "1.2.32") + ")", title.font = "SimHei", title.fontSize = 26, title.color = "#ffe9a8", title.bold = !0, title.pos(40, 24), box.addChild(title);
+        var tip = new us;
+        tip.text = "鼠标滚轮上下翻阅", tip.font = "SimHei", tip.fontSize = 14, tip.color = "#6d8ba3", tip.pos(W - 170, 34), box.addChild(tip);
+        var closeB = new hn("main/btn2Skin.png", "×");
+        closeB.size(38, 38), closeB.anchorX = closeB.anchorY = 0, closeB.labelSize = 24, closeB.pos(W - 52, 12), closeB.on("click", this, this.closeChangelog), box.addChild(closeB);
+        var view = new Gi;
+        view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
+        var logs = [
+          "v1.2.32  新增更新日志；优化章节列表显示，未解锁内容不再留下空白行；关卡 BGM 恢复全体随机播放，并加入两首新曲。",
+          "v1.2.31  修复 5-1、5-5 等多目标保护关卡「死一个目标就失败」，改为保护目标全灭才判负；7-7 目标计数修正。",
+          "v1.2.30  优化存档校验机制，提升数据安全性。",
+          "v1.2.29  飞行员档案界面调整，并优化部分成就的解锁条件。",
+          "v1.2.28  修复功能开关状态要退出面板重开才刷新的问题。",
+          "v1.2.27  修复功能开关点击无响应的问题。",
+          "v1.2.26  修复确认弹窗重复弹出、点击确定不生效的问题。",
+          "v1.2.25  关卡 BGM 加入《KIZUNA Resolution》；终章曲仅在第九章播放。",
+          "v1.2.24  成就重排至 24 项；新增两项辅助功能；开场显示版本号；2-10 改为保护目标全灭才失败。"
+        ];
+        var txt = new us;
+        txt.text = logs.join("\n\n"), txt.font = "SimHei", txt.fontSize = 18, txt.color = "#dbe9f2", txt.leading = 8, txt.wordWrap = !0, txt.width = W - 100, box.addChild(txt);
+        txt.height = txt.textHeight + 20, txt.pos(0, 0), view.addChild(txt), this.__wbChangelogText = txt;
+        view.scrollRect = new K(0, 0, W - 80, H - 120);
+        i.stage.on("mousewheel", this, this.onChangelogWheel)
+      }, s.onChangelogWheel = function(t) {
+        var v = this.__wbChangelogView, tx = this.__wbChangelogText;
+        if (!v || !tx || !this.changelogPanel) return;
+        var r = v.scrollRect || new K(0, 0, v.width, v.height),
+          max = Math.max(0, tx.height - v.height);
+        // Laya 的 delta>0 = 滚轮向上：应看到更早的内容（scrollRect.y 减小），与直觉一致
+        r.y = Math.max(0, Math.min(max, r.y + (t && t.delta > 0 ? -36 : 36))), v.scrollRect = r
+      }, s.closeChangelog = function() {
+        i.stage.off("mousewheel", this, this.onChangelogWheel);
+        this.changelogPanel && this.changelogPanel.destroy(!0), this.changelogBox && this.changelogBox.destroy(!0);
+        this.changelogPanel = this.changelogBox = this.__wbChangelogView = this.__wbChangelogText = null
       }, s.onSellBtnClick = function() {
         var t = this,
           e = "是否要卖掉 " + this.curXML.name + "\n售价: " + this.curXML.price / 5 + "银币",
@@ -22624,12 +22696,14 @@ s.showTaskInfo = function() {
             e.__wb_chapter6Unlock = !0;
             y.saveData();
             msg = "第六章《帝国苍穹》已解锁（重新进入章节列表可见）", ok = true;
-            // MissionUI 若已构造过（玩家从章节列表里输码），立即刷新章节列表的隐藏标记
+            // MissionUI 若已构造过（玩家从章节列表里输码），把第六章整条数据插回列表并刷新
             try {
               var mi = com.ocean.ui.UIManager.wndMap[com.ocean.ui.MissionUI];
-              if (mi && mi.chapterList && mi.chapterList.array && mi.chapterList.array[6]) {
-                mi.chapterList.array[6].hidden = false;
-                mi.chapterList.refresh && mi.chapterList.refresh()
+              if (mi && mi.__wbAllChapters && mi.__wbAllChapters[6]) {
+                mi.__wbAllChapters[6].hidden = false;
+                mi.__wbAllChapters[6].state = 0;
+                mi.__wbAllChapters[6].money2 = 120;
+                mi.wbRefreshChapterList && mi.wbRefreshChapterList()
               }
             } catch (e2) {}
           }
