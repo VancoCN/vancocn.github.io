@@ -353,16 +353,21 @@ var Laya = window.Laya = function(t) {
           for (var r = 0; 4 > r && r < e.upgrade.length; r++) {
             var a = e.upgrade[r].type,
               h = e.upgrade[r].levels,
-              o = i.upgrade[r],
-              l = h[o];
+              o = i.upgrade[r] || 0,
+              l = h && h[o];
+            // 配置只写了部分等级（空壳 UpgradeCfg 目前只给 slot0 一格）时直接跳过，避免 addGunNum(undefined) 抛错
+            if (null == l) continue;
             switch (a) {
               case "1":
                 this.addGunNum(n, l), this.addDataToJson(n.weapon[0].template, l);
-                for (var c in n.weapon) "0" == c.relateGun && this.addDataToJson(c.template, l);
+                for (var c in n.weapon) {
+                  var cw = n.weapon[c];
+                  cw && "0" == cw.relateGun && this.addDataToJson(cw.template, l)
+                }
                 break;
               case "2":
-                for (var u = 1; u < n.weapon.length; r++) {
-                  var _ = n.weapon[r];
+                for (var u = 1; u < n.weapon.length; u++) {
+                  var _ = n.weapon[u];
                   if (null == _.relateGun) {
                     this.addGunNum(n, l), this.addDataToJson(_.template, l);
                     break
@@ -376,6 +381,7 @@ var Laya = window.Laya = function(t) {
           this.reality = n
         }
       }, e.addDataToJson = function(t, e) {
+        if (!t || !e) return;
         var i = ["name", "icon", "cost"];
         for (var s in e)
           if (-1 == i.indexOf(s)) {
@@ -383,12 +389,16 @@ var Laya = window.Laya = function(t) {
             t[s] = n.toString()
           }
       }, e.addGunNum = function(t, e) {
+        if (!t || !e) return;
         var i = parseInt(e.gunNum);
         if (i > 0) {
           var s = parseInt(t.weapon[0].gunNum),
             n = parseInt(t.weapon[0].sum) / s;
           n >= 1 && (i /= n), t.weapon[0].gunNum = String(i + s);
-          for (var r in t.weapon) "0" == r.relateGun && (s = parseInt(r.gunNum), r.gunNum = String(i + s))
+          for (var r in t.weapon) {
+            var rw = t.weapon[r];
+            rw && "0" == rw.relateGun && (s = parseInt(rw.gunNum), rw.gunNum = String(i + s))
+          }
         }
       }, t
     }()),
@@ -1033,6 +1043,19 @@ var Laya = window.Laya = function(t) {
             if (arr) for (var k = 0; k < arr.length; k++)
               if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
           }));
+        // 改造系统（v1.3.1）：老存档的机库条目可能没有 upgrade 字段或长度不足；
+        // 补成 4 位并把越界值夹到 0..3，避免 EquipItem/战斗结算读 undefined。
+        if (t.storage.garageList && t.storage.garageList.length)
+          for (var wbg = 0; wbg < t.storage.garageList.length; wbg++) {
+            var wbh = t.storage.garageList[wbg];
+            if (!wbh) continue;
+            wbh.upgrade && "object" == typeof wbh.upgrade || (wbh.upgrade = [0, 0, 0, 0]);
+            for (var wbu = 0; 4 > wbu; wbu++) {
+              var wbv = parseInt(wbh.upgrade[wbu]);
+              wbh.upgrade[wbu] = isNaN(wbv) ? 0 : Math.max(0, Math.min(3, wbv))
+            }
+            if (wbh.upgrade.length > 4) wbh.upgrade.length = 4;
+          }
       }, t.init = function() {
         t.storage = Q.getJSON("Dogfight"), t.storage || (t.storage = new c, Q.setJSON("Dogfight", t.storage)), t.storage.__wb_testTree || (t.storage.__wb_testTree = [{
           id: "plane14",
@@ -1502,11 +1525,26 @@ var Laya = window.Laya = function(t) {
         for (var s = 0; s < e.length; s++) if (e[s] && e[s].id == i) return e[s].state || 0;
         return 0
       }, t.getPropValue = function(e) {
+        // 改造加成（2026-11-30）：属性栏直接显示升级后的数值/增量，机库外对象没有 upgrade 时按 0 处理
+        var wbHg = t.getHangarData(e.id),
+          wbUp = wbHg && wbHg.upgrade ? wbHg.upgrade : [0, 0, 0, 0],
+          wbUpAtk = Number(wbUp[0]) || 0, wbUpFill = Number(wbUp[1]) || 0,
+          wbUpHp = Number(wbUp[2]) || 0, wbUpIgn = Number(wbUp[3]) || 0,
+          wbAtkSuf = wbUpAtk > 0 ? " +" + wbUpAtk : "",
+          wbIgnSuf = wbUpIgn > 0 ? " -" + .5 * wbUpIgn + "%" : "",
+          wbSpdSuf = "",
+          wbHpAdd = wbUpHp > 0 ? Math.round(.05 * wbUpHp * (Number(e.hp) || 0)) : 0;
+        // 槽 1 是引擎时，战斗内速度 +2%/级；属性栏同步显示
+        if (wbUpFill > 0) {
+          try {
+            4 === wbRemakePartID(e, 1) && (wbSpdSuf = " +" + 2 * wbUpFill + "%")
+          } catch (wbErr) {}
+        }
         var i = "生命值\n重点防护率\n速度\n转弯半径\n爬升速度\n过热速度\n着火率\n机长\n翼展\n",
-          s = e.hp + "\n";
-        s += Number(1e4 * e.defenseRate) / 100 + "%\n", s += Number(1700 * e.speed) + " km/h\n";
+          s = ((Number(e.hp) || 0) + wbHpAdd) + "\n";
+        s += Number(1e4 * e.defenseRate) / 100 + "%\n", s += Number(1700 * e.speed) + " km/h" + wbSpdSuf + "\n";
         var n = Number(e.speed) / Number(e.yawVelocity);
-        s += Math.round(n) + " 米\n", s += e.pitchVelocity + "\n", s += e.heatSpeed + "\n", s += Math.round(1e4 * Number(e.ignition)) / 100 + "%\n", s += e.length + " 米\n", s += e.wingspan + " 米\n";
+        s += Math.round(n) + " 米\n", s += e.pitchVelocity + "\n", s += e.heatSpeed + "\n", s += Math.round(1e4 * Number(e.ignition)) / 100 + "%" + wbIgnSuf + "\n", s += e.length + " 米\n", s += e.wingspan + " 米\n";
         var r, a = 0;
         for (var h in e.weapon)
           if (r = e.weapon[h], !r.relateGun) {
@@ -1523,7 +1561,7 @@ var Laya = window.Laya = function(t) {
               var f = parseInt(r.gunNum);
               f = f ? f : 1, d = f
             }
-            if (s += _ + "x" + d + "\n", 0 == a && (i += "攻击力\n", s += o.damage + "\n", i += "备单量\n", s += o.ammo + "\n", i += "装填时间\n", s += Math.floor(o.fillTime) / 1e3 + " 秒\n"), a++, a > 2) break
+            if (s += _ + "x" + d + "\n", 0 == a && (i += "攻击力\n", s += o.damage + wbAtkSuf + "\n", i += "备单量\n", s += o.ammo + "\n", i += "装填时间\n", s += Math.max(0, Math.floor(o.fillTime) / 1e3 - wbUpFill) + " 秒\n"), a++, a > 2) break
           } var p = [i, s];
         return p
       }, t.dataMap = [], t.storage = null, s(t, ["dispatcher", function() {
@@ -12252,7 +12290,9 @@ var Laya = window.Laya = function(t) {
         // 双人模式：P1 用选关界面左键选的机型（未选则回退车库当前机）
         y.storage.__wb_twoPlayer && y.storage.__wb_p1Plane && (e = y.getObjectByID(y.storage.__wb_p1Plane) || e);
         this.playerTypeCode = parseInt(e.typeCode) || 1;
-        this.role = this.parseObject(e, !0), this.role.loc = g.parsePointsString(t.bornPos)[0], this.role.rotation = g.deg2rad(Number(t.bornDir)), this.role.on("dead", this, this.onObjectDead), this.role.setMainRole(), this.role.bEnemy = !1;
+        this.role = this.parseObject(e, !0), this.role.loc = g.parsePointsString(t.bornPos)[0], this.role.rotation = g.deg2rad(Number(t.bornDir)), this.role.on("dead", this, this.onObjectDead), this.role.setMainRole(), this.role.bEnemy = !1,
+        // 改造加成：主炮伤害 / 装填 / 机身血量 / 着火率（v1.3.1）
+        wbApplyRemake(this.role, e.id);
         var s;
         for (var n in t.object) {
           s = t.object[n];
@@ -12282,6 +12322,7 @@ var Laya = window.Laya = function(t) {
           this.p2TypeCode = parseInt(p2cfg.typeCode) || 1;
           var r2 = this.parseObject(p2cfg, !0);
           r2.bEnemy = !1, r2.setMainRole(), r2.on("dead", this, this.onObjectDead),
+          wbApplyRemake(r2, p2cfg.id),
           r2.x = this.role.x + 140, r2.y = this.role.y + 90, r2.rotation = this.role.rotation,
           this.role2 = r2, this.gScene.addGameObject(r2), this.buildP2Hud(),
           // 左右分屏：右侧半屏为 P2 的镜像视图（同一局战斗的独立视角），插到 battleUI 之下
@@ -20272,7 +20313,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.3.0",
+        window.WB_VERSION = window.WB_VERSION || "1.4.0",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21013,9 +21054,192 @@ s.showTaskInfo = function() {
         this.keyTxt.color = this.gun.canShoot() ? "#FFFFFF" : "#FF0000"
       }, e
     }(xn),
+    // ================= 飞机改造系统（v1.3.1，2026-11-30） =================
+    // 4 槽 × 3 级：0 主武器 / 1 副武器·航弹·引擎 / 2 机身 / 3 灭火器
+    // 存档：garageList[i].upgrade = [0,0,0,0]（0..3，界面显示 Lv.1..4）
+    wbRemakeCostTable = {
+      "1": [
+        [200, 300, 0],
+        [0, 200, 300],
+        [300, 0, 0],
+        [100, 0, 200]
+      ],
+      "2": [
+        [320, 0, 260],
+        [200, 300, 0],
+        [0, 300, 0],
+        [280, 0, 360]
+      ],
+      "3": [
+        [0, 200, 0],
+        [250, 280, 300],
+        [300, 0, 380],
+        [0, 0, 340]
+      ],
+      // typeCode 4 = 运输/水上机，正常不在科技树；给一份兜底表，避免调试机进机库后崩溃
+      "4": [
+        [200, 300, 0],
+        [0, 200, 300],
+        [300, 0, 0],
+        [100, 0, 200]
+      ]
+    },
+    wbRemakePartID = function(e, t) {
+      if (0 === t) return 0;
+      if (2 === t) return 2;
+      if (3 === t) return 3;
+      var i, s = [];
+      for (var n in e.weapon) i = e.weapon[n], i.relateGun || s.push(i);
+      if (s.length > 1) {
+        var r = y.getGunByID(s[1].typeID);
+        return r && "2" == r.atkMode ? 5 : 1
+      }
+      return 4
+    }, wbRemakePartName = function(e) {
+      return ["主武器", "副武器", "机身", "灭火器", "引擎", "航弹"][e] || "部件"
+    }, wbRemakePrice = function(e, t, i) {
+      var s = String(parseInt(e.typeCode) || 1),
+        n = wbRemakeCostTable[s] || wbRemakeCostTable["1"],
+        r = n[t] || n[0],
+        a = 400 * ((parseInt(e.level) || 1) - 1);
+      return Math.max(0, a + (Number(r[i]) || 0))
+    }, wbRemakeEffect = function(e, t, i) {
+      switch (e) {
+        case 0:
+          return "攻击力 +1";
+        case 1:
+        case 5:
+          return "装填时间 -1 秒";
+        case 4:
+          return "速度 +2%";
+        case 2:
+          return "生命值 +" + Math.round(.05 * (Number(t.hp) || 0)) + "（+5%）";
+        case 3:
+          return "着火率 -0.5%"
+      }
+      return ""
+    }, wbRemakeMaxLv = 3, wbApplyRemake = function(e, t) {
+      // 战斗内结算：只作用于玩家主控机（P2 由调用方单独传）
+      var i = y.getHangarData(t);
+      if (!i || !e) return;
+      var s = i.upgrade || [0, 0, 0, 0],
+        n = y.getObjectByID(t) || {},
+        r = e.gunArr && e.gunArr[0],
+        a = Number(s[0]) || 0;
+      if (r && a > 0 && r.bulletInfo) r.bulletInfo.damage += a;
+      var h = Number(s[1]) || 0;
+      if (h > 0) {
+        var o = wbRemakePartID(n, 1);
+        if (4 == o) e.speed = e.speed * (1 + .02 * h);
+        else {
+          var l = e.gunArr && e.gunArr[1];
+          l && (l.fillTime = Math.max(500, l.fillTime - 1e3 * h))
+        }
+      }
+      var c = Number(s[2]) || 0;
+      if (c > 0) {
+        var u = .05 * c * e.hp;
+        e.hp += u, e.maxHP = e.hp
+      }
+      var _ = Number(s[3]) || 0;
+      _ > 0 && (e.ignition = Math.max(0, e.ignition - .005 * _))
+    }, wbOpenRemakeDialog = function(e, t) {
+      if (window.__wbRemakeDlg || !e) return;
+      var hd = y.getHangarData(e.id);
+      if (!hd) return;
+      hd.upgrade || (hd.upgrade = [0, 0, 0, 0]);
+      var s = 4 == t || 5 == t ? 1 : t,
+        n = Number(hd.upgrade[s]) || 0,
+        r = n >= wbRemakeMaxLv,
+        a = r ? 0 : wbRemakePrice(e, s, n),
+        h = wbRemakePartName(t),
+        o = Laya.stage.width,
+        l = Laya.stage.height,
+        c = new Gi;
+      c.graphics.drawRect(0, 0, o, l, "#000000"), c.alpha = .66, c.mouseEnabled = !0, c.pos(0, 0), Laya.stage.addChild(c);
+      var u = new Gi;
+      u.size(560, 400), u.pos((o - 560) / 2, (l - 400) / 2), u.mouseEnabled = !0, Laya.stage.addChild(u), c.on("click", null, function() {
+        _close()
+      });
+      var _ = new ks("main/dlgBG.png");
+      _.size(560, 400), _.sizeGrid = "60,20,30,20", u.addChild(_);
+      var d = new us;
+      d.text = h, d.fontSize = 22, d.font = "SimHei", d.color = "#ffffff", d.align = "center", d.width = 300, d.height = 30, d.pos(130, 16), u.addChild(d);
+      var f = new hn("main/closeBtn.png", "");
+      f.anchorX = f.anchorY = 0, f.size(40, 40), f.pos(508, 10), f.on("click", null, function() {
+        _close()
+      }), u.addChild(f);
+      var p = function(t, e, i) {
+        var s = new Gi;
+        s.size(84, 108), s.pos(t, e);
+        var n = new ks("main/equipBar.png");
+        s.addChild(n);
+        var r = new ks("res/atlas/wbequip" + i + ".png");
+        r.anchorX = r.anchorY = .5, r.pos(42, 42), s.addChild(r);
+        return s
+      }, v = p(127, 96, t);
+      u.addChild(v);
+      var g = new us;
+      g.text = "等级：" + (n + 1), g.fontSize = 18, g.font = "SimHei", g.color = "#dddddd", g.align = "center", g.width = 84, g.height = 24, g.pos(127, 204), u.addChild(g);
+      var m = new ks("res/atlas/pic_jiantou.png");
+      m.anchorX = m.anchorY = .5, m.rotation = -90, m.pos(281, 148), u.addChild(m);
+      if (!r) {
+        var x = new Gi;
+        x.size(100, 130), x.pos(360, 74), u.addChild(x);
+        var S = new ks("res/atlas/pic_shengjikuang.png");
+        S.size(100, 130), x.addChild(S);
+        var C = new ks("res/atlas/wbequip" + t + ".png");
+        C.anchorX = C.anchorY = .5, C.pos(50, 48), x.addChild(C);
+        var T = new us;
+        T.text = "Lv." + (n + 2), T.fontSize = 18, T.font = "SimHei", T.color = "#ffe28a", T.align = "center", T.width = 100, T.height = 22, T.pos(0, 4), x.addChild(T);
+        var A = new ks(a > 0 ? "main/money1.png" : "res/atlas/ads.png");
+        A.size(20, 20), A.pos(8, 104), x.addChild(A);
+        var M = new us;
+        M.text = a > 0 ? String(a) : "免费", M.fontSize = 18, M.font = "SimHei", M.color = a > 0 ? "#ffffff" : "#7dff9b", M.width = 70, M.height = 22, M.pos(28, 102), x.addChild(M)
+      }
+      var k = new us;
+      k.text = r ? "该部件已达最大等级" : a > 0 ? "花费 " + a + " 银币，升级该部件" : "免费升级该部件（离线版无需观看广告）", k.fontSize = 18, k.font = "SimHei", k.color = "#eeeeee", k.align = "center", k.width = 440, k.height = 26, k.pos(60, 232), u.addChild(k);
+      var R = new us;
+      R.text = r ? "" : "下一级：" + wbRemakeEffect(t, e, n), R.fontSize = 17, R.font = "SimHei", R.color = "#9fd8ff", R.align = "center", R.width = 300, R.height = 24, R.pos(130, 262), u.addChild(R);
+      var B = new hn("main/btn2Skin.png", "确 定");
+      B.anchorX = B.anchorY = 0, B.size(150, 60), B.labelSize = 20, B.labelFont = "SimHei", B.pos(160, 316), u.addChild(B);
+      var U = new hn("main/btn2Skin.png", "取 消");
+      U.anchorX = U.anchorY = 0, U.size(150, 60), U.labelSize = 20, U.labelFont = "SimHei", U.pos(400, 316), u.addChild(U), U.on("click", null, function() {
+        _close()
+      });
+      var _close = function() {
+        window.__wbRemakeDlg = null, c.removeSelf(), u.removeSelf()
+      }, _confirm = function() {
+        var t = y.getHangarData(e.id);
+        if (!t) return;
+        t.upgrade || (t.upgrade = [0, 0, 0, 0]);
+        var i2 = Number(t.upgrade[s]) || 0;
+        if (i2 >= wbRemakeMaxLv) return;
+        var n2 = wbRemakePrice(e, s, i2);
+        if (n2 > 0 && (Number(y.storage.silver) || 0) < n2) return b.showMessage("银币不够"), void 0;
+        n2 > 0 && (y.storage.silver -= n2), t.upgrade[s] = i2 + 1, y.saveData();
+        $n.instance && $n.instance.refreshUpgrade && $n.instance.refreshUpgrade();
+        y.dispatcher.event("RefreshUpgradeInfo"), b.showMessage("升级成功"), _close()
+      };
+      if (r) B.visible = !1, U.label = "关 闭", U.pos(205, 316), v.pos(238, 96), g.pos(238, 204);
+      else B.on("click", null, _confirm);
+      window.__wbRemakeDlg = {
+        cfgId: e.id,
+        partID: t,
+        slot: s,
+        level: n,
+        price: a,
+        maxed: r,
+        confirm: _confirm,
+        close: _close
+      }, window.__wbRemakeDlgState = window.__wbRemakeDlg
+    },
     jn = function(t) {
       function e(t) {
-        this.objXML = null, this.curCfg = null, this.index = 0, this.level = 0, this.tipStr = "", this.tips = null, this.comboSpt = null, void 0 === t && (t = !0), e.__super.call(this), this.lightMc.visible = !1, this.hookMc.visible = !1, this.on("mouseover", this, this.onRoll, [!0]), this.on("mouseout", this, this.onRoll, [!1]), t ? (this.comboSpt = new Gi, this.comboSpt.visible = !1, this.on("click", this, this.onPopupCombo)) : this.on("click", this, this.onChangeEquip)
+        this.objXML = null, this.curCfg = null, this.index = 0, this.level = 0, this.tipStr = "", this.tips = null, this.comboSpt = null, this.wbLvl = 0, this.wbLvlTxt = null, this.wbLvlBg = null, e.__super.call(this), this.lightMc.visible = !1, this.hookMc.visible = !1, this.on("mouseover", this, this.onRoll, [!0]), this.on("mouseout", this, this.onRoll, [!1]), this.on("click", this, this.onEquipClick),
+        // 改造等级角标（v1.3.1）：左下角小标签，显示 Level 1..4
+        this.wbLvlBg = new ks("res/atlas/pic_biaoqian.png"), this.wbLvlBg.pos(0, 60), this.wbLvlBg.mouseEnabled = !1, this.addChild(this.wbLvlBg),
+        this.wbLvlTxt = new us, this.wbLvlTxt.fontSize = 18, this.wbLvlTxt.font = "SimHei", this.wbLvlTxt.color = "#ffffff", this.wbLvlTxt.align = "center", this.wbLvlTxt.width = 32, this.wbLvlTxt.height = 24, this.wbLvlTxt.pos(0, 59), this.wbLvlTxt.text = "1", this.wbLvlTxt.mouseEnabled = !1, this.addChild(this.wbLvlTxt)
       }
       n(e, "com.ocean.ui.EquipItem", t);
       var s = e.prototype;
@@ -21052,40 +21276,45 @@ s.showTaskInfo = function() {
           }
         }
       }, s.oldInit = function(t, e) {
+        // 改造四槽（v1.3.1）：0 主武器 / 1 副武器·航弹·引擎 / 2 机身 / 3 灭火器
         var i, s = [];
         for (var n in t.weapon) i = t.weapon[n], i.relateGun || s.push(i);
+        this.objXML = t, this.partID = e;
+        var hd = y.getHangarData(t.id),
+          lv = hd && hd.upgrade ? Number(hd.upgrade[e]) || 0 : 0,
+          a;
         switch (e) {
-          case 1:
+          case 0:
             var r = s[0];
-            this.equipIcon.skin = "main/equipIcon3.png";
-            var a = y.getGunByID(r.typeID),
-              h = r.sum ? parseInt(r.sum) : r.gunNum;
-            h = 0 == h ? 1 : h, this.tipStr = "主武器\n" + a.name + "x" + h + "\n", this.tipStr += "攻击力: " + a.damage + "\n", this.tipStr += "备弹量: " + r.ammo + "\n", this.tipStr += "装填时间: " + parseInt(a.fillTime) / 1e3 + " 秒\n";
+            a = y.getGunByID(r.typeID);
+            var h = r.sum ? parseInt(r.sum) : r.gunNum;
+            h = 0 == h ? 1 : h, this.equipIcon.skin = "res/atlas/wbequip0.png";
+            this.tipStr = "主武器\n" + a.name + "x" + h + "\n攻击力: " + a.damage + "\n备弹量: " + r.ammo + "\n装填时间: " + parseInt(a.fillTime) / 1e3 + " 秒\n";
             break;
-          case 2:
+          case 1:
             if (s.length > 1) {
               var o = s[1];
-              a = y.getGunByID(o.typeID), this.equipIcon.skin = "2" == a.atkMode ? "main/equipIcon5.png" : "main/equipIcon2.png", this.tipStr = "副武器\n" + a.name, this.tipStr += "\n攻击力: " + a.damage + "\n", this.tipStr += "备弹量: " + o.ammo + "\n", this.tipStr += "装填时间: " + parseInt(a.fillTime) / 1e3 + " 秒"
+              a = y.getGunByID(o.typeID), this.partID = "2" == a.atkMode ? 5 : 1,
+                this.equipIcon.skin = "res/atlas/wbequip" + this.partID + ".png",
+                this.tipStr = ("2" == a.atkMode ? "航弹" : "副武器") + "\n" + a.name + "\n攻击力: " + a.damage + "\n备弹量: " + o.ammo + "\n装填时间: " + parseInt(a.fillTime) / 1e3 + " 秒"
             } else {
-              this.equipIcon.skin = "main/equipIcon4.png", this.tipStr = "发动机\n", this.tipStr += "速度: " + 1e3 * Number(t.speed) + " km/h\n";
+              this.partID = 4, this.equipIcon.skin = "res/atlas/wbequip4.png", this.tipStr = "发动机\n速度: " + 1e3 * Number(t.speed) + " km/h\n";
               var l = Number(t.speed) / Number(t.yawVelocity);
-              this.tipStr += "转弯半径: " + Math.round(l) + "\n", this.tipStr += "加速度: " + t.acc
+              this.tipStr += "转弯半径: " + Math.round(l)
             }
             break;
-          case 3:
-            this.equipIcon.skin = "main/equipIcon1.png", this.tipStr = "机身\n", this.tipStr += "生命值：" + t.hp + "\n", this.tipStr += "防护率：" + t.defenseRate;
+          case 2:
+            this.equipIcon.skin = "res/atlas/wbequip2.png", this.tipStr = "机身\n生命值：" + t.hp + "\n防护率：" + t.defenseRate;
             break;
-          case 4:
-            this.equipIcon.skin = "main/equipIcon6.png", this.tipStr = "配件: 无"
+          case 3:
+            this.equipIcon.skin = "res/atlas/wbequip3.png", this.tipStr = "灭火器\n降低被击中后的着火率"
         }
-      }, s.onChangeEquip = function() {
-        var t = this,
-          e = new ur("是否xxxxx");
-        e.confirmHandle = _.create(this, function() {
-          var e = $n.instance.selID,
-            i = y.getHangarData(e);
-          i.upgrade[t.index] = t.level, $n.instance.refreshUpgrade()
-        })
+        this.wbLvl = lv, this.wbLvlTxt && (this.wbLvlTxt.text = String(lv + 1))
+      }, s.onEquipClick = function() {
+        // 暴露给控制台/回归测试（首次点击时挂到 window）
+        window.wbOpenRemakeDialog = wbOpenRemakeDialog, window.wbRemakePrice = wbRemakePrice,
+        window.wbRemakePartID = wbRemakePartID, window.wbApplyRemake = wbApplyRemake,
+        window.wbRemakeEffect = wbRemakeEffect, wbOpenRemakeDialog(this.objXML, this.partID)
       }, e
     }(bn),
     $n = function(t) {
@@ -22196,25 +22425,26 @@ s.showTaskInfo = function() {
     }(In),
     ar = function(t) {
       function e() {
-        this.curID = null, this.equipArr = null, e.__super.call(this), this.circleMc.visible = !1, this.showMc.skin = "", this.titleTxt.text = "", this.propTxt.text = "", this.valueTxt.text = "", this.equipArr = [this.equip1, this.equip2, this.equip3, this.equip4], this.backBtn.on("click", this, this.onBackBtnClick), $n.instance.on("change", this, this.onGarageChange), this.onGarageChange(null), i.stage.on("resize", this, this.onResize), this.onResize()
+        this.curID = null, this.equipArr = null, e.__super.call(this), this.circleMc.visible = !1, this.showMc.skin = "", this.titleTxt.text = "", this.propTxt.text = "", this.valueTxt.text = "", this.equipArr = [this.equip1, this.equip2, this.equip3, this.equip4], this.backBtn.on("click", this, this.onBackBtnClick), $n.instance.on("change", this, this.onGarageChange), y.dispatcher.on("RefreshUpgradeInfo", this, this.refresh), this.onGarageChange(null), i.stage.on("resize", this, this.onResize), this.onResize()
       }
       n(e, "com.ocean.ui.RemakeUI", t);
       var s = e.prototype;
       return s.onResize = function() {
         this.moneyBar.x = i.stage.width - 614, this.propBox.x = i.stage.width - 297, this.bkImg.scaleX = i.stage.width / 1334, this.geziImg.width = i.stage.width, this.y = (i.stage.height - 750) / 2
+      }, s.refresh = function() {
+        // 改造等级变化后即时刷新四槽角标 + 右侧属性栏（2026-11-30）
+        var t = $n.instance.curPlaneCfg;
+        if (null == t) return;
+        for (var e = 0; 4 > e; e++) this.equipArr[e].oldInit(t, e);
+        this.titleTxt.text = t.name;
+        var s = y.getPropValue(t);
+        this.propTxt.text = s[0], this.valueTxt.text = s[1]
       }, s.onGarageChange = function() {
         if (this.curID != $n.instance.selID) {
           this.curID = $n.instance.selID;
           var t = $n.instance.curPlaneCfg;
           if (null == t) return;
-          Mi.clearTextureRes(this.showMc.skin), this.showMc.skin = "res/diagram/" + t.src + ".png";
-          for (var e = (y.getUpgradeByID(t.id), y.getHangarData(t.id), 0); 4 > e; e++) {
-            var i = this.equipArr[e];
-            i.oldInit(t, e + 1)
-          }
-          this.titleTxt.text = t.name;
-          var s = y.getPropValue(t);
-          this.propTxt.text = s[0], this.valueTxt.text = s[1]
+          Mi.clearTextureRes(this.showMc.skin), this.showMc.skin = "res/diagram/" + t.src + ".png", this.refresh()
         }
       }, s.onBackBtnClick = function() {
         b.showWindow(cr)
@@ -22429,6 +22659,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.4.0  新增飞机改造系统：主武器、副武器/引擎/航弹、机身、灭火器四个部件可逐级强化。",
           "v1.3.0  增加了一个隐藏成就。",
           "v1.3.0  部分图像升级。",
           "v1.3.0  英系战机、日系战机研发骨架重置。",
