@@ -1043,6 +1043,12 @@ var Laya = window.Laya = function(t) {
             if (arr) for (var k = 0; k < arr.length; k++)
               if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
           }));
+        // 测试页签纠偏（v1.4.1）：Bf109(plane51) / Fw190(plane52) 是可正常研发的德系机，
+        // 老存档若还在测试列表里，一次性移除；已买进机库的保留不动。
+        !t.storage.__wbTestPlaneFix && (t.storage.__wbTestPlaneFix = !0,
+          t.storage.__wb_testTree && (t.storage.__wb_testTree = t.storage.__wb_testTree.filter(function(x) {
+            return !(x && ("plane51" === x.id || "plane52" === x.id))
+          })));
         // 改造系统（v1.3.1）：老存档的机库条目可能没有 upgrade 字段或长度不足；
         // 补成 4 位并把越界值夹到 0..3，避免 EquipItem/战斗结算读 undefined。
         if (t.storage.garageList && t.storage.garageList.length)
@@ -1106,14 +1112,7 @@ var Laya = window.Laya = function(t) {
           state: 2,
           __wbTest: !0
         }, {
-          id: "plane51",
-          state: 2,
-          __wbTest: !0
-        }, {
-          id: "plane52",
-          state: 2,
-          __wbTest: !0
-        }, {
+          // Bf109 / Fw190 是可正常研发获取的德系机（plane22 / plane23），不再放进测试页签
           id: "plane53",
           state: 2,
           __wbTest: !0
@@ -1188,6 +1187,17 @@ var Laya = window.Laya = function(t) {
         for (var s in t.storage.garageList)
           if (i = t.storage.garageList[s], i.id == e) return i;
         return null
+      },
+      // 测试飞机判定（v1.4.1）：测试页签里的飞机不参与改造，出售时给固定回收价
+      t.wbIsTestPlane = function(e) {
+        var i = t.storage && t.storage.__wb_testTree;
+        if (!i || !e) return !1;
+        for (var s = 0; s < i.length; s++)
+          if (i[s] && i[s].id == e) return !0;
+        return !1
+      }, t.wbSellPrice = function(e) {
+        if (!e) return 0;
+        return t.wbIsTestPlane(e.id) ? 2000 + 500 * ((parseInt(e.level) || 1) - 1) : Math.floor((Number(e.price) || 0) / 5)
       },
       // ========== 按国家取科技树（1美/2德/3英/4日），并统一写入某架飞机的 state ==========
       t.wbTreeByCountry = function(e) {
@@ -20313,7 +20323,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.4.0",
+        window.WB_VERSION = window.WB_VERSION || "1.4.1",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21097,12 +21107,17 @@ s.showTaskInfo = function() {
       return 4
     }, wbRemakePartName = function(e) {
       return ["主武器", "副武器", "机身", "灭火器", "引擎", "航弹"][e] || "部件"
-    }, wbRemakePrice = function(e, t, i) {
+    },
+    // v1.4.1 费用上调：基础费随机型等级增长，并按档位递增倍率，避免高阶反而更便宜
+    wbRemakeTierMul = [1, 2.5, 6], wbRemakeTierAdd = [0, 200, 600],
+    wbRemakePrice = function(e, t, i) {
       var s = String(parseInt(e.typeCode) || 1),
         n = wbRemakeCostTable[s] || wbRemakeCostTable["1"],
         r = n[t] || n[0],
-        a = 400 * ((parseInt(e.level) || 1) - 1);
-      return Math.max(0, a + (Number(r[i]) || 0))
+        a = 800 * ((parseInt(e.level) || 1) - 1),
+        h = wbRemakeTierMul[i] || 1,
+        o = wbRemakeTierAdd[i] || 0;
+      return Math.max(0, Math.round((a + (Number(r[i]) || 0)) * h + o))
     }, wbRemakeEffect = function(e, t, i) {
       switch (e) {
         case 0:
@@ -21202,9 +21217,9 @@ s.showTaskInfo = function() {
       var R = new us;
       R.text = r ? "" : "下一级：" + wbRemakeEffect(t, e, n), R.fontSize = 17, R.font = "SimHei", R.color = "#9fd8ff", R.align = "center", R.width = 300, R.height = 24, R.pos(130, 262), u.addChild(R);
       var B = new hn("main/btn2Skin.png", "确 定");
-      B.anchorX = B.anchorY = 0, B.size(150, 60), B.labelSize = 20, B.labelFont = "SimHei", B.pos(160, 316), u.addChild(B);
+      B.anchorX = B.anchorY = 0, B.size(150, 60), B.labelSize = 20, B.labelFont = "SimHei", B.pos(85, 316), u.addChild(B);
       var U = new hn("main/btn2Skin.png", "取 消");
-      U.anchorX = U.anchorY = 0, U.size(150, 60), U.labelSize = 20, U.labelFont = "SimHei", U.pos(400, 316), u.addChild(U), U.on("click", null, function() {
+      U.anchorX = U.anchorY = 0, U.size(150, 60), U.labelSize = 20, U.labelFont = "SimHei", U.pos(325, 316), u.addChild(U), U.on("click", null, function() {
         _close()
       });
       var _close = function() {
@@ -21230,6 +21245,8 @@ s.showTaskInfo = function() {
         level: n,
         price: a,
         maxed: r,
+        okX: B.x,
+        cancelX: U.x,
         confirm: _confirm,
         close: _close
       }, window.__wbRemakeDlgState = window.__wbRemakeDlg
@@ -21311,6 +21328,7 @@ s.showTaskInfo = function() {
         }
         this.wbLvl = lv, this.wbLvlTxt && (this.wbLvlTxt.text = String(lv + 1))
       }, s.onEquipClick = function() {
+        if (this.objXML && y.wbIsTestPlane && y.wbIsTestPlane(this.objXML.id)) return b.showMessage("测试飞机不支持改造"), void 0;
         // 暴露给控制台/回归测试（首次点击时挂到 window）
         window.wbOpenRemakeDialog = wbOpenRemakeDialog, window.wbRemakePrice = wbRemakePrice,
         window.wbRemakePartID = wbRemakePartID, window.wbApplyRemake = wbApplyRemake,
@@ -22425,7 +22443,7 @@ s.showTaskInfo = function() {
     }(In),
     ar = function(t) {
       function e() {
-        this.curID = null, this.equipArr = null, e.__super.call(this), this.circleMc.visible = !1, this.showMc.skin = "", this.titleTxt.text = "", this.propTxt.text = "", this.valueTxt.text = "", this.equipArr = [this.equip1, this.equip2, this.equip3, this.equip4], this.backBtn.on("click", this, this.onBackBtnClick), $n.instance.on("change", this, this.onGarageChange), y.dispatcher.on("RefreshUpgradeInfo", this, this.refresh), this.onGarageChange(null), i.stage.on("resize", this, this.onResize), this.onResize()
+        this.curID = null, this.equipArr = null, e.__super.call(this), this.circleMc.visible = !1, this.showMc.skin = "", this.titleTxt.text = "", this.propTxt.text = "", this.valueTxt.text = "", this.equipArr = [this.equip1, this.equip2, this.equip3, this.equip4], this.wbNoRemakeTxt = new us, this.wbNoRemakeTxt.text = "测试飞机不支持改造", this.wbNoRemakeTxt.font = "SimHei", this.wbNoRemakeTxt.fontSize = 22, this.wbNoRemakeTxt.color = "#ffd27f", this.wbNoRemakeTxt.align = "center", this.wbNoRemakeTxt.width = 360, this.wbNoRemakeTxt.height = 30, this.wbNoRemakeTxt.pos(487, 530), this.wbNoRemakeTxt.visible = !1, this.addChild(this.wbNoRemakeTxt), this.backBtn.on("click", this, this.onBackBtnClick), $n.instance.on("change", this, this.onGarageChange), y.dispatcher.on("RefreshUpgradeInfo", this, this.refresh), this.onGarageChange(null), i.stage.on("resize", this, this.onResize), this.onResize()
       }
       n(e, "com.ocean.ui.RemakeUI", t);
       var s = e.prototype;
@@ -22435,7 +22453,13 @@ s.showTaskInfo = function() {
         // 改造等级变化后即时刷新四槽角标 + 右侧属性栏（2026-11-30）
         var t = $n.instance.curPlaneCfg;
         if (null == t) return;
-        for (var e = 0; 4 > e; e++) this.equipArr[e].oldInit(t, e);
+        // 测试飞机（运输/水上/实验机等）没有改造选项：直接隐藏四个槽，避免 oldInit 读不到武器卡死
+        var isTest = y.wbIsTestPlane ? y.wbIsTestPlane(t.id) : !1;
+        this.wbNoRemakeTxt.visible = isTest;
+        for (var e = 0; 4 > e; e++) {
+          var it = this.equipArr[e];
+          it.visible = !isTest, !isTest && it.oldInit(t, e)
+        }
         this.titleTxt.text = t.name;
         var s = y.getPropValue(t);
         this.propTxt.text = s[0], this.valueTxt.text = s[1]
@@ -22659,6 +22683,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.4.1  平衡性调整。",
           "v1.4.0  新增飞机改造系统：主武器、副武器/引擎/航弹、机身、灭火器四个部件可逐级强化。",
           "v1.3.0  增加了一个隐藏成就。",
           "v1.3.0  部分图像升级。",
@@ -22691,7 +22716,8 @@ s.showTaskInfo = function() {
         this.changelogPanel = this.changelogBox = this.__wbChangelogView = this.__wbChangelogText = null
       }, s.onSellBtnClick = function() {
         var t = this,
-          e = "是否要卖掉 " + this.curXML.name + "\n售价: " + this.curXML.price / 5 + "银币",
+          sell = y.wbSellPrice(this.curXML),
+          e = "是否要卖掉 " + this.curXML.name + "\n售价: " + sell + "银币",
           i = new ur(e);
         b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
           for (var e = y.storage.garageList, i = 0; i < e.length; i++)
@@ -22700,7 +22726,7 @@ s.showTaskInfo = function() {
               break
             }
           y.wbSetPlaneState(t.curXML, 2);
-          y.storage.silver += t.curXML.price / 5, $n.instance.removeCurItem(), y.saveData(), 0 == e.length && (t.sellBtn.visible = !1, t.showMc.skin = "", t.nameTxt.text = "", t.typeTxt.text = "", t.lvlTxt.text = "", t.propTxt.text = "", t.valueTxt.text = "")
+          y.storage.silver += sell, $n.instance.removeCurItem(), y.saveData(), 0 == e.length && (t.sellBtn.visible = !1, t.showMc.skin = "", t.nameTxt.text = "", t.typeTxt.text = "", t.lvlTxt.text = "", t.propTxt.text = "", t.valueTxt.text = "")
         })
       }, s.decideAdsState = function() {
         var t = this;
