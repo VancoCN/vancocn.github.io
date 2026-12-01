@@ -51,6 +51,16 @@ document.onkeydown = function (event) {
 };
 </script>
 <script>
+// 中文数字（0-99）：「1」→「一」，章节编号显示统一用中文数字，不用阿拉伯数字
+window.wbCNNum = window.wbCNNum || function(n) {
+  var d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
+    i = parseInt(n) || 0;
+  if (0 === i) return "零";
+  if (0 > i) return "-" + window.wbCNNum(-i);
+  if (10 > i) return d[i];
+  if (20 > i) return "十" + (i % 10 ? d[i % 10] : "");
+  return d[Math.floor(i / 10)] + "十" + (i % 10 ? d[i % 10] : "");
+};
 var Laya = window.Laya = function(t) {
   var e = {
     __internals: [],
@@ -403,11 +413,13 @@ var Laya = window.Laya = function(t) {
       }, t
     }()),
     l = function() {
-      function t(t, e, i, s, n, r, a) {
+      function t(t, e, i, s, n, r, a, o) {
         this.title = "", this.index = 0, this.money = 0, this.state = 0, this.bGlod = !0, this.selected = !1,
         // 第六章《帝国苍穹》默认隐藏，需隐藏章节序列码（需管理员）才能解锁（2026-10-11）
         this.hidden = !1,
-        this.wnd = null, this.title = t, this.index = e, this.money = i, this.state = s, this.bGlod = n, this.selected = r, this.wnd = a
+        // 战区占位章节（赤日沉旗）：仅展示，不可进关、不读关卡配置（样稿）
+        this.wbPlaceholder = !1,
+        this.wnd = null, this.title = t, this.index = e, this.money = i, this.state = s, this.bGlod = n, this.selected = r, this.wnd = a, this.wbPlaceholder = !!o
       }
       return n(t, "com.ocean.data.MissionData"), t
     }(),
@@ -1026,14 +1038,10 @@ var Laya = window.Laya = function(t) {
             if (arr) for (var k = 0; k < arr.length; k++)
               if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
           }));
-        // 英/日金币战机（英 Spitfire plane54 / Meteor plane58；日 Ki44 plane73 / Ki100 plane74）
-        // 同样移入最左金币列并改为金币购买；老存档一次性提升（已拥有 4 不动）。
-        !t.storage.__wbGoldColFix2 && (t.storage.__wbGoldColFix2 = !0,
-          [["britainTree", ["plane54", "plane58"]], ["japanTree", ["plane73", "plane74"]]].forEach(function(pair) {
-            var arr = t.storage[pair[0]];
-            if (arr) for (var k = 0; k < arr.length; k++)
-              if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
-          }));
+        // 【已废弃】旧版曾把 Spitfire(54)/Meteor(58)/Ki44(73)/Ki100(74) 当金币机，
+        // v1.3.0 骨架图重置后它们的金币机身份已转给 Vampire/Lancaster/A6M2-N/N1K1（见下面的 Fix3），
+        // 但这段迁移没删干净，导致老存档里这 4 架仍被写成 state 3（显示成金币机，价格 880/1100/660/880 金币）。
+        // 2026-12-01：迁移删除，改由下面的 Fix4 一次性纠正回「军功研发 + 银币购买」。
         // v1.3.0 骨架图金币机（英 Vampire/Lancaster、日 A6M2-N/N1K1）：
         // 和原版美/德金币机一样 state 3 = 直接金币购买，不参与研发依赖、也不需要军功。
         // 骨架重置前的老存档里这些飞机仍是 locked(0)，会误报「尚未达到研发条件」，一次性纠正。
@@ -1043,6 +1051,13 @@ var Laya = window.Laya = function(t) {
             if (arr) for (var k = 0; k < arr.length; k++)
               if (pair[1].indexOf(arr[k].id) >= 0 && 4 !== arr[k].state) arr[k].state = 3;
           }));
+        // 金币机纠偏（2026-12-01）：废弃的 Fix2 曾把 Spitfire(54)/Meteor(58)/Ki44(73)/Ki100(74) 写成
+        // 「金币购买」(state 3)，但它们配置里 needExp>0，应该是「军功研发 → 银币购买」。
+        // 状态按依赖链还原：前置机已拥有(4) → 1（可研发），否则 → 0（未达研发条件），不允许越级研发。
+        !t.storage.__wbGoldColFix4 && (t.storage.__wbGoldColFix4 = !0, t.wbFixFalseGold(t.storage));
+        // Fix5：Fix4 的第一版没检查前置、无条件写成 1，导致「前面的没研发、后面的直接能研发」；
+        // 已经跑过 Fix4 的存档再按依赖链纠一次。
+        !t.storage.__wbGoldColFix5 && (t.storage.__wbGoldColFix5 = !0, t.wbFixFalseGold(t.storage));
         // 测试页签纠偏（v1.4.1）：Bf109(plane51) / Fw190(plane52) 是可正常研发的德系机，
         // 老存档若还在测试列表里，一次性移除；已买进机库的保留不动。
         !t.storage.__wbTestPlaneFix && (t.storage.__wbTestPlaneFix = !0,
@@ -1198,6 +1213,32 @@ var Laya = window.Laya = function(t) {
       }, t.wbSellPrice = function(e) {
         if (!e) return 0;
         return t.wbIsTestPlane(e.id) ? 2000 + 500 * ((parseInt(e.level) || 1) - 1) : Math.floor((Number(e.price) || 0) / 5)
+      },
+      // ========== 伪金币机纠偏（2026-12-01）==========
+      // 这 4 架配置 needExp>0（本该军功研发），历史迁移却写成金币直购 state 3。
+      // 前置关系取自 wbCountryTrees 的连线规则（同机型同列 → 上一等级）：[科技树字段, 前置机 id]
+      t.wbFalseGoldParent = {
+        plane54: ["britainTree", "plane55"], // Spitfire 喷火 ← Hurricane 飓风
+        plane58: ["britainTree", "plane57"], // Meteor 流星  ← SeaFury 海怒
+        plane73: ["japanTree", "plane72"],   // Ki44 钟馗    ← Ki43 隼
+        plane74: ["japanTree", "plane73"]    // Ki100 五式战 ← Ki44 钟馗
+      }, t.wbPlaneParentOwned = function(id) {
+        var e = t.wbFalseGoldParent[id];
+        if (!e || !t.storage) return !1;
+        for (var arr = t.storage[e[0]] || [], i = 0; i < arr.length; i++)
+          if (arr[i].id === e[1]) return 4 === arr[i].state;
+        return !1
+      }, t.wbFixFalseGold = function(st) {
+        if (!st) return;
+        for (var id in t.wbFalseGoldParent) {
+          if (!Object.prototype.hasOwnProperty.call(t.wbFalseGoldParent, id)) continue;
+          var e = t.wbFalseGoldParent[id], arr = st[e[0]];
+          if (!arr) continue;
+          for (var child = null, parent = null, i = 0; i < arr.length; i++)
+            arr[i].id === id ? child = arr[i] : arr[i].id === e[1] && (parent = arr[i]);
+          // 已拥有(4)不动；只有「可研发(1)/金币态(3)」按前置是否已拥有重算，避免越级研发
+          child && 4 !== child.state && (1 === child.state || 3 === child.state) && (child.state = parent && 4 === parent.state ? 1 : 0)
+        }
       },
       // ========== 按国家取科技树（1美/2德/3英/4日），并统一写入某架飞机的 state ==========
       t.wbTreeByCountry = function(e) {
@@ -12362,7 +12403,11 @@ var Laya = window.Laya = function(t) {
           e = parseInt(t.id) || 0,
           n = null != t.chapter ? parseInt(t.chapter) : 0 >= e || e > 108 ? 0 : Math.floor((e - 1) / 12) + 1,
           r = null != t.gate ? parseInt(t.gate) : 0 >= e ? 1 : (e - 1) % 12 + 1,
-          a = ["第零章 训练场", "第一章 重燃战火", "第二章 闪电战", "第三章 海狮计划", "第四章 不列颠之鹰", "第五章 北非空战", "第六章 帝国苍穹", "第七章 西线反击", "第八章 条顿悲歌", "第九章 消灭残敌"][n] || "第" + n + "章";
+          // 章节显示名按可见顺序连续 1-8：隐藏的废稿第六章（帝国苍穹）不计入编号；
+          // 开场过场显示「战区-第X章-标题」，例：怒海坚城-第一章-重燃战火（编号一律中文数字）
+          wbC6 = !!(y.storage && y.storage.__wb_chapter6Unlock),
+          wbCn = n >= 7 && 9 >= n && !wbC6 ? n - 1 : n,
+          a = 0 >= n ? "训练场" : "怒海坚城-第" + window.wbCNNum(wbCn) + "章-" + (["", "重燃战火", "闪电战", "海狮计划", "不列颠之鹰", "北非空战", "帝国苍穹", "西线反击", "条顿悲歌", "消灭残敌"][n] || "");
         // 进入关卡过场动画：先停掉主界面 BGM（bgMusic0），让过场期间只有开场音效 missionStart.wav；
         // 战斗 BGM 会在 onIntroEnd 里再起（playMusic 内部也会兜底停旧音乐）。
         this.bCutscene = !0, this.pause = !0, Z.stopMusic();
@@ -20323,7 +20368,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.5.0",
+        window.WB_VERSION = window.WB_VERSION || "1.5.1",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21905,7 +21950,12 @@ s.showTaskInfo = function() {
     ir = function(t) {
       function e() {
         this.lastSel = null, this.itemArr = null, this.curChapter = null, this.mapIdx = 0, e.__super.call(this), this.startBtn.on("click", this, this.loadGame), this.startBtn.visible = !1;
-        for (var t = [new l("第零章：训练场", 0, 0, 0, !1, !1, this), new l("第一章：重燃战火", 1, 0, 0, !1, !0, this), new l("第二章： 闪电战", 2, 12e3, 1, !1, !1, this), new l("第三章： 海狮计划", 3, 28e3, 1, !1, !1, this), new l("第四章： 不列颠之鹰", 4, 52e3, 1, !1, !1, this), new l("第五章： 北非空战", 5, 98e3, 1, !1, !1, this), new l("第六章： 帝国苍穹", 6, 49e3, 3, !0, !1, this), new l("第七章： 西线反击", 7, 240, 2, !0, !1, this), new l("第八章： 条顿悲歌", 8, 550, 2, !0, !1, this), new l("第九章： 消灭残敌", 9, 960, 2, !0, !1, this)], s = 0; s < t.length; s++) {
+        // 章节编号一律中文数字；第六章《帝国苍穹》未解锁时不计入编号，西线反击起顺延为第六/七/八章
+        var wbC6on = !!(y.storage && y.storage.__wb_chapter6Unlock),
+          wbCn7 = window.wbCNNum(wbC6on ? 7 : 6),
+          wbCn8 = window.wbCNNum(wbC6on ? 8 : 7),
+          wbCn9 = window.wbCNNum(wbC6on ? 9 : 8);
+        for (var t = [new l("训练场", 0, 0, 0, !1, !1, this), new l("第一章：重燃战火", 1, 0, 0, !1, !0, this), new l("第二章：闪电战", 2, 12e3, 1, !1, !1, this), new l("第三章：海狮计划", 3, 28e3, 1, !1, !1, this), new l("第四章：不列颠之鹰", 4, 52e3, 1, !1, !1, this), new l("第五章：北非空战", 5, 98e3, 1, !1, !1, this), new l("第六章：帝国苍穹", 6, 49e3, 3, !0, !1, this), new l("第" + wbCn7 + "章：西线反击", 7, 240, 2, !0, !1, this), new l("第" + wbCn8 + "章：条顿悲歌", 8, 550, 2, !0, !1, this), new l("第" + wbCn9 + "章：消灭残敌", 9, 960, 2, !0, !1, this)], s = 0; s < t.length; s++) {
           var n = t[s];
           n.state = (y.storage.missionCfg[s] || { state: n.state }).state
         }
@@ -21915,8 +21965,14 @@ s.showTaskInfo = function() {
         y.storage.__wb_chapter6Unlock || (t[6].hidden = true);
         t[6].money2 = 120, // 第六章：银币 49000 + 金币 120（state 3 = 双币同时支付）
         this.__wbAllChapters = t;
-        var wbVisibleChapters = [];
-        for (var wvc = 0; wvc < t.length; wvc++) if (!t[wvc].hidden) wbVisibleChapters.push(t[wvc]);
+        // 战区系统（样稿）：三战区共用这份 chapterList，靠 __wbCampaign 切换数据源；纯 UI 状态，不写存档
+        // 章节 index 保留原值（美&德 0~9），getGateId / missionCfg[index] / 老存档进度完全不变
+        this.__wbCampaign = "us";
+        this.__wbJPChapters = [];
+        for (var jpc = 0; 8 > jpc; jpc++)
+          this.__wbJPChapters.push(new l("第" + window.wbCNNum(jpc + 1) + "章：情报未解锁", jpc + 1, 0, 0, !1, !1, this, !0));
+        this.wbInitCampaignTabs();
+        var wbVisibleChapters = this.wbCampaignChapters();
 
         this.chapterList.array = wbVisibleChapters, this.on("select", this, this.onSelectChapter), this.itemArr = [this.map1, this.map2, this.map3, this.map4, this.map5, this.map6, this.map7, this.map8, this.map9, this.map10, this.map11, this.map12];
         for (var r = 0; r < this.itemArr.length; r++) {
@@ -21928,7 +21984,54 @@ s.showTaskInfo = function() {
       }
       n(e, "com.ocean.ui.MissionUI", t);
       var s = e.prototype;
-      return s.initTwoPlayerUI = function() {
+      // ===== 战区系统（样稿）：顶部三 tab，只在这一层切换数据源；存档/配置零改动 =====
+      s.wbCampaignChapters = function() {
+        var k = this.__wbCampaign || "us";
+        if ("train" === k) {
+          var tr = this.__wbAllChapters[0];
+          return [tr]
+        }
+        if ("jp" === k) return this.__wbJPChapters;
+        var a = [];
+        for (var i = 0; i < this.__wbAllChapters.length; i++) {
+          var c = this.__wbAllChapters[i];
+          if (0 === c.index || c.hidden) continue; // 训练场独立成战区；废稿第六章隐藏
+          a.push(c)
+        }
+        return a
+      }, s.wbInitCampaignTabs = function() {
+        var self = this,
+          tabs = [["train", "训练场"], ["us", "怒海坚城"], ["jp", "赤日沉旗"]];
+        this.__wbTabs = {};
+        for (var i = 0; i < tabs.length; i++) {
+          var key = tabs[i][0],
+            b = new hn("main/btn2Skin.png", tabs[i][1]);
+          b.anchorX = b.anchorY = 0, b.size(112, 40), b.labelSize = 20, b.labelFont = "SimHei", b.labelColors = "#ffffff,#ffffff,#ffffff,#888888";
+          // 摆在左侧章节栏顶部 x=6..362 之内；货币栏在 x≈720，互不重叠
+          b.pos(8 + i * 118, 6), b.on("click", null, (function(k) {
+            return function() {
+              self.wbSwitchCampaign(k)
+            }
+          })(key));
+          this.addChild(b), this.__wbTabs[key] = b
+        }
+        this.wbSyncCampaignTabs()
+      }, s.wbSyncCampaignTabs = function() {
+        var cur = this.__wbCampaign || "us",
+          keys = ["train", "us", "jp"];
+        for (var i = 0; i < keys.length; i++) {
+          var b = this.__wbTabs && this.__wbTabs[keys[i]];
+          b && (b.labelColors = keys[i] === cur ? "#ffd86b,#ffd86b,#ffd86b,#ffd86b" : "#a8a8a8,#a8a8a8,#a8a8a8,#888888", b.label = ["训练场", "怒海坚城", "赤日沉旗"][i])
+        }
+      }, s.wbSwitchCampaign = function(k) {
+        if (!this.__wbTabs || !this.__wbTabs[k] || k === this.__wbCampaign) return;
+        this.__wbCampaign = k, this.wbSyncCampaignTabs();
+        var arr = this.wbCampaignChapters();
+        this.chapterList.array = arr, this.chapterList.refresh && this.chapterList.refresh();
+        this.chapterList.startIndex = 0;
+        this.wbChUpdateBar && this.wbChUpdateBar();
+        this.setSelectChapter(arr[0])
+      }, s.initTwoPlayerUI = function() {
         if (wbIsMobile()) return; // 手机版不加载双人选机 UI（横条归属框等）
         this._wbPlaneItems = [], document.oncontextmenu = function() {
           return !1
@@ -22064,15 +22167,34 @@ s.showTaskInfo = function() {
         this.initTwoPlayerUI && this.initTwoPlayerUI(), this.setSelectChapter(this.lastSel)
       }, s.wbRefreshChapterList = function() {
         // 按 hidden 标记重建 chapterList.array：未解锁第六章不再占一个空行（2026-11-29）
+        // 战区样稿：只在美&德战区生效；其它战区由 wbCampaignChapters 决定数据源
         var all = this.__wbAllChapters;
         if (!all || !this.chapterList) return;
         var vis = [];
-        for (var i = 0; i < all.length; i++) if (!all[i].hidden) vis.push(all[i]);
+        if ("us" === (this.__wbCampaign || "us")) {
+          for (var i = 0; i < all.length; i++) if (!all[i].hidden && 0 !== all[i].index) vis.push(all[i]);
+        } else vis = this.wbCampaignChapters();
         this.chapterList.array = vis;
         this.chapterList.refresh && this.chapterList.refresh();
         this.wbChUpdateBar && this.wbChUpdateBar()
       }, s.setSelectChapter = function(t) {
         e.chapterIndex = t.index, null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
+        // 英&日战区占位章节：只展示章节名，关卡网格全隐藏，右侧给「暂未更新」提示，不读任何关卡配置
+        if (t.wbPlaceholder) {
+          for (var ph = 0; ph < this.itemArr.length; ph++) this.itemArr[ph].visible = !1;
+          this.startBtn.visible = !1, this.mapMc.skin = "";
+          this.nameTxt.text = "情报未解锁", this.descTxt.text = "目标：情报未解锁", this.infoTxt.text = "    请等待后续更新", this.prizeTxt.text = "任务奖励: -", this.suggestTxt.text = "暂未开放", this.suggestTxt.color = "#ff0000";
+          // 地图格上盖一枚「情报未解锁」印章，增加沉浸感（只在占位战区出现）
+          if (!this.wbIntelTxt) {
+            var it = new us;
+            it.text = "情 报 未 解 锁", it.font = "SimHei", it.fontSize = 26, it.bold = !0, it.color = "#ff5c5c", it.alpha = .85,
+              it.width = 267, it.align = "center", it.pivotX = 133.5, it.pivotY = 18, it.x = 11 + 133.5, it.y = 128, it.rotation = -10,
+              this.infoPanel.addChild(it), this.wbIntelTxt = it
+          }
+          this.wbIntelTxt.visible = !0;
+          return
+        }
+        this.wbIntelTxt && (this.wbIntelTxt.visible = !1);
         var o = 0 === e.chapterIndex && y.storage.missionCfg[9] && y.storage.missionCfg[9].curGate >= 12;
         for (var i = y.storage.missionCfg[e.chapterIndex], s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
           var r = this.itemArr[n];
@@ -22494,6 +22616,9 @@ s.showTaskInfo = function() {
         } else this.lightMc.visible = !1, b.hideToolTip()
       }, i.init = function(t) {
         this.cfgObj = t, this.cfgXML = y.getObjectByID(t.id), this.state = t.state;
+        // 金币机身份一律以配置为准：needExp=0 才是「金币直购」；needExp>0 却是 state 3 的异常存档
+        // （历史迁移曾把 Spitfire/Meteor/Ki44/Ki100 误标成金币机）按「军功研发」处理，不再显示金币价格。
+        0 !== parseInt(this.cfgXML.needExp) && 3 == this.state && (this.state = y.wbPlaneParentOwned(this.cfgXML.id) ? 1 : 0, t.state = this.state);
         var __c = parseInt(this.cfgXML.country);
         // 英/日(country>=3)用 picon_ 图集图标（240x130，与 icon/ 同格式）；构造器已设好裁切窗口(9,35,196,72)，勿再覆盖
         this.iconMc.skin = __c >= 3 ? "res/atlas/picon_" + this.cfgXML.src + ".png" : "icon/" + this.cfgXML.src + ".png";
@@ -22668,7 +22793,9 @@ s.showTaskInfo = function() {
       n(e, "com.ocean.ui.StartUI", t);
       var s = e.prototype;
       return s.onStartBtnClick = function() {
-        b.showWindow(ir)
+        // 修复：压缩变量名 ir 在此作用域解析为 undefined 导致 new undefined 抛错（点开始游戏卡死）；
+        // 改用显式类引用，与测试脚本 UIM.showWindow(com.ocean.ui.MissionUI) 一致
+        b.showWindow(com.ocean.ui.MissionUI)
       }, s.onRemakeBtnClick = function() {
         b.showWindow(ar)
       }, s.onResearchBtnClick = function() {
@@ -22793,6 +22920,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.5.1\n　· 修复了部分存档码无法验证的问题\n　· 修复了关卡结束后概率卡死的问题\n　· 修复了英系、日系战机的部分研发节点\n　· 优化了界面排布",
           "v1.5.0  新增资源缓存，可提前下载关卡资源；版本更新后首次进入主界面自动打开更新日志；修复帮助说明图片不显示的问题。",
           "v1.4.1  平衡性调整。",
           "v1.4.0  新增飞机改造系统：主武器、副武器/引擎/航弹、机身、灭火器四个部件可逐级强化。",
@@ -22877,7 +23005,7 @@ s.showTaskInfo = function() {
           t.__wb_chapterOn = !0, this.chapterBtn.label = "恢复章节"
         }
         y.saveData();
-        var mi = b.wndMap[ir];
+        var mi = b.wndMap[com.ocean.ui.MissionUI];
         if (mi && mi.chapterList) {
           for (var s = 0; s < mi.chapterList.array.length; s++) {
             var item = mi.chapterList.array[s];
@@ -22906,7 +23034,7 @@ s.showTaskInfo = function() {
             } catch (e) {}
           }
         }
-        var mi = b.wndMap[ir];
+        var mi = b.wndMap[com.ocean.ui.MissionUI];
         mi && mi.refresh && mi.refresh()
       }, s.saveChk = function(t) {
         for (var e = 0, i = 0; i < t.length; i++) e = (e * 31 + t.charCodeAt(i)) >>> 0;
@@ -22957,16 +23085,57 @@ s.showTaskInfo = function() {
         var n = this.__b64enc(JSON.stringify(e)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         return "DF1." + n + "." + this.saveChk(n)
       }, s.decodeSave = function(t) {
+        // 容错解析（2026-12-01）：粘贴常被污染（换行、零宽字符、前后多余文字、末尾被截断），
+        // 旧版要求「3 段 + 校验码完全一致」，任何一点污染都报「存档码已损坏」。现在只要载荷能解出合法 JSON 就收。
         try {
-          var e = String(null == t ? "" : t).replace(/\s+/g, "").split(".");
-          if (3 != e.length || "DF1" != e[0] || this.saveChk(e[1]) != e[2]) return null;
-          var i = e[1].replace(/-/g, "+").replace(/_/g, "/");
+          var raw = String(null == t ? "" : t);
+          raw = raw.replace(/[\s\u00a0\u1680\u2000-\u200d\u2028\u2029\u202f\u205f\u3000\ufeff]+/g, "").replace(/^["'`]+|["'`]+$/g, "");
+          var m = raw.match(/DF1\.([A-Za-z0-9\-_]+)(?:\.([0-9a-z]+))?/);
+          if (!m) return null;
+          var body = m[1], chk = m[2] || "",
+            i = body.replace(/-/g, "+").replace(/_/g, "/");
           while (i.length % 4) i += "=";
-          var s = JSON.parse(this.__b64dec(i));
-          return s && 1 == s.v && s.garage && s.mission ? s : null
+          var txt = null;
+          try { txt = this.__b64dec(i) } catch (e) { txt = null }
+          var s = txt ? this.wbParseSaveJSON(txt) : null;
+          if (!s || 1 != s.v || !s.garage || !s.mission) return null;
+          s.__wbOk = !0;
+          // 校验段缺失或不一致：内容可解析就照样导入（可能来自截断粘贴/老版本），只做提示
+          s.__wbChkBad = !chk || this.saveChk(body) != chk;
+          return s
         } catch (n) {
           return null
         }
+      }, s.wbParseSaveJSON = function(txt) {
+        try {
+          return JSON.parse(txt)
+        } catch (e) {}
+        // 粘贴被截断：从后往前找能闭合的位置，补齐未闭合的 []/{} 抢救回来（字符串内的括号不算）
+        for (var cut = txt.length - 1; cut > 24; cut--) {
+          var head = txt.slice(0, cut), stack = [], inStr = !1, esc = !1, bad = !1;
+          for (var i = 0; i < head.length; i++) {
+            var c = head.charAt(i);
+            if (inStr) {
+              if (esc) esc = !1;
+              else if ("\\" == c) esc = !0;
+              else if ('"' == c) inStr = !1;
+              continue
+            }
+            if ('"' == c) inStr = !0;
+            else if ("[" == c || "{" == c) stack.push(c);
+            else if ("]" == c || "}" == c) { if (!stack.length) { bad = !0; break } stack.pop() }
+          }
+          if (bad || inStr || esc) continue;
+          var body2 = head.replace(/[,\s]+$/, "");
+          if (/[:\[]$/.test(body2)) continue;
+          var tail = "";
+          for (var k = stack.length - 1; k >= 0; k--) tail += "[" == stack[k] ? "]" : "}";
+          if (!tail) continue;
+          try {
+            return JSON.parse(body2 + tail)
+          } catch (e2) {}
+        }
+        return null
       }, s.applySave = function(t) {
         var e = y.storage,
           i;
@@ -23022,16 +23191,86 @@ s.showTaskInfo = function() {
         } catch (t) {}
         location.reload()
       }, s.onExportClick = function() {
-        var t = this.makeSaveStr(),
-          e = this.copyText(t),
-          i = prompt((e ? "导出成功，存档字符串已复制到剪贴板！\n" : "已尝试自动复制；若剪贴板里没有，请在此全选复制（Ctrl+C）：\n") + "\n点「确定」= 清空本机存档（变成新号）\n点「取消」= 不改动\n\n存档字符串：\n", t);
-        null != i && this.clearLocal()
+        this.wbShowSaveCode("export")
       }, s.onImportClick = function() {
-        var t = prompt("请粘贴存档字符串（Ctrl+V），点「确定」导入：\n", "");
-        if (null == t || "" == t.replace(/\s+/g, "")) return void 0;
-        var e = this.decodeSave(t);
-        if (null == e) return b.showMessage("存档字符串无效或已损坏！"), void 0;
-        this.applySave(e), alert("导入成功！\n\n金币 " + e.gold + " ／ 银币 " + e.silver + " ／ 军功 " + e.honour + "\n机库 " + e.garage.length + " 架\n关卡进度已恢复\n\n点「确定」后重新载入游戏"), location.reload()
+        this.wbShowSaveCode("import")
+      },
+      // ===== 存档码浮层（2026-12-01 重做）=====
+      // 旧实现把整段存档码塞进 window.prompt 的输入框：码长 3000~4000 字符时，
+      // prompt 单行输入框容易被截断/只选中可见部分，导入时就报「存档码已损坏」。
+      // 改成 DOM 浮层 + textarea（可滚动、可全选、可手动复制），不再受 prompt 长度限制。
+      s.wbShowSaveCode = function(mode) {
+        var self = this;
+        try {
+          var old = document.getElementById("wbSaveCodeMask");
+          old && old.parentNode && old.parentNode.removeChild(old);
+          var mask = document.createElement("div");
+          mask.id = "wbSaveCodeMask";
+          mask.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:99999;background:rgba(4,10,18,.78);display:flex;align-items:center;justify-content:center;";
+          var box = document.createElement("div");
+          box.style.cssText = "width:min(780px,90vw);box-sizing:border-box;padding:18px 20px 16px;background:#0d1f2e;border:2px solid #35618a;border-radius:10px;box-shadow:0 14px 44px rgba(0,0,0,.65);font-family:SimHei,'Microsoft YaHei',sans-serif;";
+          var hd = document.createElement("div");
+          hd.textContent = "export" === mode ? "导出存档码" : "导入存档码";
+          hd.style.cssText = "font-size:21px;font-weight:bold;color:#ffd86b;letter-spacing:2px;margin-bottom:8px;";
+          var tip = document.createElement("div");
+          tip.textContent = "export" === mode ? "下面是你的存档码。先点「复制」保存好，换设备或清档后再粘贴导入即可恢复。" : "把之前复制的存档码整段粘贴到下面，空格和换行会自动忽略。";
+          tip.style.cssText = "font-size:13px;color:#9fb4c7;line-height:1.7;margin-bottom:10px;";
+          var ta = document.createElement("textarea");
+          ta.style.cssText = "display:block;width:100%;height:150px;box-sizing:border-box;padding:10px;background:#08151f;color:#cfe3f5;border:1px solid #2f5677;border-radius:6px;font-size:12px;line-height:1.55;word-break:break-all;resize:none;outline:none;";
+          ta.value = "export" === mode ? this.makeSaveStr() : "";
+          ta.readOnly = "export" === mode;
+          ta.spellcheck = !1;
+          var msg = document.createElement("div");
+          msg.style.cssText = "min-height:18px;font-size:12px;line-height:1.6;color:#7fe08a;margin:8px 0 10px;";
+          var row = document.createElement("div");
+          row.style.cssText = "display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;";
+          var mkBtn = function(txt, primary, fn) {
+            var bt = document.createElement("button");
+            bt.textContent = txt;
+            bt.style.cssText = "min-width:100px;padding:9px 16px;font-size:14px;font-family:inherit;cursor:pointer;border-radius:6px;border:1px solid " + (primary ? "#c9962f" : "#3b6a92") + ";background:" + (primary ? "linear-gradient(#f0c451,#c9962f)" : "linear-gradient(#20415c,#152b3d)") + ";color:" + (primary ? "#3a2a06" : "#d8e6f2") + ";";
+            bt.onclick = fn;
+            return bt;
+          };
+          var close = function() {
+            mask.parentNode && mask.parentNode.removeChild(mask)
+          };
+          if ("export" === mode) {
+            row.appendChild(mkBtn("复制", !0, function() {
+              var ok = self.copyText(ta.value);
+              try { ta.focus(), ta.select() } catch (e) {}
+              msg.style.color = ok ? "#7fe08a" : "#ffb84d";
+              msg.textContent = ok ? "已复制到剪贴板，请妥善保存。" : "自动复制失败，已全选，请按 Ctrl+C 手动复制。"
+            }));
+            row.appendChild(mkBtn("清空本机存档", !1, function() {
+              confirm("确定清空本机存档吗？\n\n清空后本机变成新号，只能靠刚才的存档码恢复。") && self.clearLocal()
+            }));
+          } else {
+            row.appendChild(mkBtn("导入", !0, function() {
+              var raw = ta.value;
+              if (!raw || !raw.replace(/\s+/g, "")) return msg.style.color = "#ff6b6b", msg.textContent = "请先粘贴存档码。", void 0;
+              var d = self.decodeSave(raw);
+              if (!d) return msg.style.color = "#ff6b6b", msg.textContent = "存档码无法解析：请确认整段复制（开头 DF1. 和结尾的校验段都不能少）。", void 0;
+              self.applySave(d);
+              var warn = d.__wbChkBad ? "\n\n注意：存档码不完整或校验不一致，已按能读到的内容尽量恢复，部分进度可能缺失。" : "";
+              close(), alert("导入成功！\n\n金币 " + d.gold + " ／ 银币 " + d.silver + " ／ 军功 " + d.honour + "\n机库 " + d.garage.length + " 架\n关卡进度已恢复" + warn + "\n\n点「确定」后重新载入游戏"), location.reload()
+            }));
+          }
+          row.appendChild(mkBtn("关闭", !1, close));
+          box.appendChild(hd), box.appendChild(tip), box.appendChild(ta), box.appendChild(msg), box.appendChild(row), mask.appendChild(box), document.body.appendChild(mask);
+          try { ta.focus(), "export" === mode && ta.select() } catch (e) {}
+        } catch (e) {
+          // DOM 不可用时的兜底：仍走原来的 prompt 流程
+          if ("export" === mode) {
+            var code = this.makeSaveStr(), cp = this.copyText(code);
+            null != prompt((cp ? "导出成功，存档字符串已复制到剪贴板！\n" : "已尝试自动复制；若剪贴板里没有，请在此全选复制（Ctrl+C）：\n") + "\n点「确定」= 清空本机存档（变成新号）\n点「取消」= 不改动\n\n存档字符串：\n", code) && this.clearLocal()
+          } else {
+            var raw2 = prompt("请粘贴存档字符串（Ctrl+V），点「确定」导入：\n", "");
+            if (null == raw2 || "" == raw2.replace(/\s+/g, "")) return;
+            var d2 = this.decodeSave(raw2);
+            if (null == d2) return b.showMessage("存档字符串无效或已损坏！"), void 0;
+            this.applySave(d2), alert("导入成功！\n\n金币 " + d2.gold + " ／ 银币 " + d2.silver + " ／ 军功 " + d2.honour + "\n机库 " + d2.garage.length + " 架\n关卡进度已恢复\n\n点「确定」后重新载入游戏"), location.reload()
+          }
+        }
       },
       // ===== 序列码验证（2026-10-11，2026-10-11 修订：大小写敏感 + 密文存储不公开）=====
       // 跟导出/导入风格一致：用 window.prompt 接收输入（在弹窗里输入序列码），回车后由 tryRedeemCode 解析。
@@ -23720,9 +23959,11 @@ s.showTaskInfo = function() {
           var r = $n.instance.selID,
             a = y.getHangarData(r);
           n = a ? a.bDouble : !1, a && (a.bDouble = !1);
-          var h = y.storage.missionCfg[ir.chapterIndex],
+          // 注意：压缩变量 ir(=MissionUI) 在离线 bundle 里运行时是 undefined，直接用会抛异常；
+          // 结算界面构造抛错 → 任务打完看不到结算、界面卡死。统一用显式类引用。
+          var h = y.storage.missionCfg[com.ocean.ui.MissionUI.chapterIndex],
             o = t.gateIndex % 12;
-          o == h.curGate && h.curGate < 12 && (h.curGate += 1), s && 9 == ir.chapterIndex && h.curGate >= 12 && !y.storage.__wb_testUnlocked && (y.storage.__wb_testUnlocked = !0, y.saveData(), b.showMessage("恭喜通关全部章节！测试飞机已解锁，快去科技树查看吧！"))
+          o == h.curGate && h.curGate < 12 && (h.curGate += 1), s && 9 == com.ocean.ui.MissionUI.chapterIndex && h.curGate >= 12 && !y.storage.__wb_testUnlocked && (y.storage.__wb_testUnlocked = !0, y.saveData(), b.showMessage("恭喜通关全部章节！测试飞机已解锁，快去科技树查看吧！"))
         }
         var l = s ? t.prize : 0;
         n ? l *= 2 : 0, y.storage.silver += l;
@@ -23745,7 +23986,7 @@ s.showTaskInfo = function() {
           n.mouseEnabled = !0, n.zOrder = 1e6, n.graphics.drawRect(-600, -600, i.stage.width + 1200, i.stage.height + 1200, "#000000"), n.alpha = 0, i.stage.addChild(n), Se.to(n, {
             alpha: 1
           }, 500, null, _.create(n, function() {
-            var s = b.showWindow(ir);
+            var s = b.showWindow(com.ocean.ui.MissionUI);
             s.refresh(), i.timer.clearAll(e), e.removeSelf(), t.dispose(), Se.to(n, {
               alpha: 0
             }, 450, null, _.create(n, function() {
