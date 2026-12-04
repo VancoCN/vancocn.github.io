@@ -432,7 +432,11 @@ var Laya = window.Laya = function(t) {
         // 序列码系统：管理员权限 + 作弊豁免 + 第六章《帝国苍穹》隐藏标记（2026-10-11）
         this.__wb_admin = !1, this.__wb_noCheatPun = !1, this.__wb_chapter6Unlock = !1,
         // 飞行员精通技能：通关怒海坚城 1-12（或将来赤日沉旗 1-12）后解锁；等级表 __wbSkills
-        this.__wbSkillUnlock = !1, this.__wbSkillUnlockFrom = "", this.__wbSkills = {}, this.garageList = [{
+        this.__wbSkillUnlock = !1, this.__wbSkillUnlockFrom = "", this.__wbSkills = {},
+        // 赤日沉旗（独立进度）：8 章，index 0 占位；第一章开放，其余保持未开启
+        this.__wbJPProgress = [0, 0, 1, 1, 1, 1, 3, 2, 2].map(function(wbS) {
+          return { state: wbS, curGate: 1 }
+        }), this.garageList = [{
           id: "plane2",
           bDouble: !0,
           upgrade: [0, 0, 0, 0]
@@ -1146,6 +1150,8 @@ var Laya = window.Laya = function(t) {
         t.storage.britainTree && t.storage.britainTree.length || (t.storage.britainTree = (new c).britainTree), t.storage.japanTree && t.storage.japanTree.length || (t.storage.japanTree = (new c).japanTree);
         // 新作弊开关：老存档缺字段 -> 补默认关闭（2026-09-29 发动机不过热/弹药无限）
         null == t.storage.__wb_heatOn && (t.storage.__wb_heatOn = !1), null == t.storage.__wb_ammoOn && (t.storage.__wb_ammoOn = !1);
+        // 赤日沉旗独立进度：老存档缺字段时懒补齐，默认只有第一章开放
+        null == t.storage.__wbJPProgress && (t.storage.__wbJPProgress = (new c).__wbJPProgress);
         // 作弊开关一次性迁移到"作弊选项"二级菜单。
         // 老存档里如果之前开过任何作弊（章节全解/货币增加/血量锁定），则视为已作弊 -> 成就永久关闭；
         // 之后默认全是关闭状态（__wbCheatApplied 保证只判断一次，玩家后续再开菜单不会反复重置）。
@@ -1671,6 +1677,24 @@ var Laya = window.Laya = function(t) {
         // 冷却复位：只缩短过热后的强制停转，不提高热量上限、不清零热量
         if (!role || !role.bMainRole) return 4000;
         return Math.max(2500, 4000 - 300 * t.wbSkillLevel("vent"))
+      },
+      // 赤日沉旗独立进度：老存档懒补齐；id 133~144（第一章）走这张表，不碰怒海坚城进度
+      t.wbJPProgress = function() {
+        var a = t.storage.__wbJPProgress;
+        if (!a || !a.length) a = [];
+        var wbDef = [0, 0, 1, 1, 1, 1, 3, 2, 2];
+        for (var i = a.length; i < 9; i++) a.push({ state: wbDef[i] || 0, curGate: 1 });
+        t.storage.__wbJPProgress = a;
+        return a
+      }, t.wbProgressForMission = function(e) {
+        e = parseInt(e) || 0;
+        return e >= 133 && e <= 228 ? t.wbJPProgress() : t.storage.missionCfg
+      }, t.wbSetChapterState = function(ch, st) {
+        if (!ch) return;
+        if ("jp" === ch.wbWarzone) {
+          var jp = t.wbJPProgress()[ch.index];
+          if (jp) jp.state = st
+        } else if (t.storage.missionCfg[ch.index]) t.storage.missionCfg[ch.index].state = st
       }, t.wbPlaneState = function(e, i) {
         // 在给定科技树里查某架飞机的 state（找不到返回 0）
         if (!e) return 0;
@@ -12527,8 +12551,9 @@ var Laya = window.Laya = function(t) {
           // 章节显示名按可见顺序连续 1-8：隐藏的废稿第六章（帝国苍穹）不计入编号；
           // 开场过场显示「战区-第X章-标题」，例：怒海坚城-第一章-重燃战火（编号一律中文数字）
           wbC6 = !!(y.storage && y.storage.__wb_chapter6Unlock),
-          wbCn = n >= 7 && 9 >= n && !wbC6 ? n - 1 : n,
-          a = 0 >= n ? "训练场" : "怒海坚城-第" + window.wbCNNum(wbCn) + "章-" + (["", "重燃战火", "闪电战", "海狮计划", "不列颠之鹰", "北非空战", "帝国苍穹", "西线反击", "条顿悲歌", "消灭残敌"][n] || "");
+          wbJP = "jp" === t.warzone,
+          wbCn = !wbJP && n >= 7 && 9 >= n && !wbC6 ? n - 1 : n,
+          a = 0 >= n ? "训练场" : (wbJP ? "赤日沉旗" : "怒海坚城") + "-第" + window.wbCNNum(wbCn) + "章-" + ((wbJP ? ["", "烽烟初起", "舰队东来", "怒海争锋", "孤岛鏖战", "长空拉锯", "铁翼压境", "落日反击", "旭日西沉"] : ["", "重燃战火", "闪电战", "海狮计划", "不列颠之鹰", "北非空战", "帝国苍穹", "西线反击", "条顿悲歌", "消灭残敌"])[n] || "");
         // 进入关卡过场动画：先停掉主界面 BGM（bgMusic0），让过场期间只有开场音效 missionStart.wav；
         // 战斗 BGM 会在 onIntroEnd 里再起（playMusic 内部也会兜底停旧音乐）。
         this.bCutscene = !0, this.pause = !0, Z.stopMusic();
@@ -12628,7 +12653,25 @@ var Laya = window.Laya = function(t) {
           // battleUI 的 duration 是它自己累加的计时器，归零后 timeTxt 才会从新时限开始倒数
           this.battleUI && (this.battleUI.duration = 0, this.battleUI.timeSpt.visible = !0, this.battleUI.destFrame.visible = !0, this.battleUI.destFrame.skin = "battle/destIcon.png", this.battleUI.destFrame.anchorX = .5, this.battleUI.destFrame.anchorY = .5, this.battleUI.destFrame.x = this.__wbRally.x / this.gScene.mapWidth * 200, this.battleUI.destFrame.y = this.__wbRally.y / this.gScene.mapHeight * 200, this.battleUI.setTaskInfo("任务：" + this.taskDesc + " 0/1")),
           this.battleUI && this.battleUI.showWarning("设施已摧毁！" + this.__wbReturnLimit + " 秒内返回集合点！"),
+          this.wbShowRallyMarker(),
           this.spawnReturnWave()
+      }, s.wbShowRallyMarker = function() {
+        // 返航集合点：在实际地图上画出判定范围圈，玩家不用只看小地图猜边界
+        if (!this.__wbRally || !this.gScene || this.gScene.mapWidth > 1e7) return;
+        this.wbClearRallyMarker();
+        var sp = new Gi;
+        sp.graphics.drawCircle(0, 0, 700, null, "#ffd54a", 4);
+        sp.graphics.drawCircle(0, 0, 40, null, "#ffd54a", 3);
+        sp.x = this.__wbRally.x, sp.y = this.__wbRally.y;
+        sp.alpha = .8;
+        this.gScene.upperLayer && this.gScene.upperLayer.addChild(sp);
+        this.__wbRallyMarker = sp
+      }, s.wbClearRallyMarker = function() {
+        if (this.__wbRallyMarker) {
+          this.__wbRallyMarker.removeSelf();
+          this.__wbRallyMarker.destroy();
+          this.__wbRallyMarker = null
+        }
       }, s.spawnReturnWave = function() {
         // 返航阶段：按关卡配置在地图上刷出大量敌机（拦截返航路线）
         var a = this.__wbSpawnAfter;
@@ -12759,6 +12802,37 @@ var Laya = window.Laya = function(t) {
           this.battleUI && (this.battleUI.mapBox && (this.battleUI.mapBox.x = W3 - 220, this.battleUI.mapBox.y = 0),
           this.battleUI.dashSpt && (this.battleUI.dashSpt.x = W3 / 2, this.battleUI.dashSpt.y = i.stage.height - 120))
         }
+      }, s.wbShowTaskMarkers = function() {
+        // 多目标关（击毁/保护多个飞机、建筑、舰船）：每个目标都在实际地图标一个圈，
+        // 避免只有小地图一个点、玩家分不清要打哪个。
+        this.wbClearTaskMarkers();
+        if (!this.gScene || this.gScene.mapWidth > 1e7 || !this.missionCfg) return;
+        var ids = {}, cfg = this.missionCfg;
+        String(cfg.param1 || '').split(',').forEach(function(x) { x && (ids[x] = !0) });
+        (cfg.object || []).forEach(function(o) { o && '1' == o.wbTask && (ids[o.id] = !0) });
+        this.__wbTaskMarkers = [];
+        var self = this;
+        Object.keys(ids).forEach(function(id) {
+          var obj = null;
+          for (var i in self.gScene.objArr) if (self.gScene.objArr[i].id == id) { obj = self.gScene.objArr[i]; break }
+          if (!obj) return;
+          var sp = new Gi;
+          sp.graphics.drawCircle(0, 0, 70, null, obj.bEnemy ? '#ff5a5a' : '#5aff8a', 4);
+          self.gScene.upperLayer && self.gScene.upperLayer.addChild(sp);
+          self.__wbTaskMarkers.push({ id: id, sp: sp })
+        })
+      }, s.wbTaskSyncMarkers = function() {
+        if (!this.gScene || !this.__wbTaskMarkers) return;
+        var self = this;
+        this.__wbTaskMarkers.forEach(function(m) {
+          var obj = null;
+          for (var i in self.gScene.objArr) if (self.gScene.objArr[i].id == m.id) { obj = self.gScene.objArr[i]; break }
+          if (obj) { m.sp.x = obj.x, m.sp.y = obj.y }
+          else { m.sp.visible = !1 }
+        })
+      }, s.wbClearTaskMarkers = function() {
+        if (this.__wbTaskMarkers) this.__wbTaskMarkers.forEach(function(m) { m.sp.removeSelf(); m.sp.destroy() });
+        this.__wbTaskMarkers = null
       }, s.onTimeOut = function() {
         i.timer.clear(this, this.onTimeOut), 2 == this.__wbPhase ? this.gameOver(!1) : "kill" == this.taskType ? this.gameOver(!1) : "protect" == this.taskType ? this.gameOver(!0) : this.__wbConvoy || "wbFog" == this.taskType ? this.gameOver(!0) : this.gameOver(!0)
       }, s.gameOver = function(t) {
@@ -12917,7 +12991,10 @@ var Laya = window.Laya = function(t) {
           // 摄像机：分屏——P1 左半屏 / P2 右半屏各自跟随；一方坠机后其半屏跟随存活者
           var cx = this.role.x, cy = this.role.y;
           this.role2 && this.p1Dead && !this.p2Dead && (cx = this.role2.x, cy = this.role2.y);
-          if (this.wbUpdateNight(), this.gScene.update(i.timer.delta), this.gScene.setViewPortCenter(cx, cy), this.battleUI.update(i.timer.delta), this.updateP2Hud(), this.updateSplitView(), this.wbUpdateFog(), this.bShoot && !this.p1Dead) {
+          if (this.wbUpdateNight(), this.gScene.update(i.timer.delta), this.gScene.setViewPortCenter(cx, cy), this.battleUI.update(i.timer.delta), this.updateP2Hud(), this.updateSplitView(), this.wbUpdateFog(),
+          // 任务目标标记：首帧创建一次，之后跟随移动目标；只有多目标才画，单目标靠血条已足够
+          (this.__wbTaskInited || (this.__wbTaskInited = 1, this.__wbTaskMulti = (String(this.missionCfg.param1 || '').split(',').filter(Boolean).length + (this.missionCfg.object || []).filter(function(o){return o && '1'==o.wbTask}).length) > 1), this.__wbTaskMulti && (this.__wbTaskMarkers && this.__wbTaskMarkers.length ? this.wbTaskSyncMarkers() : this.wbShowTaskMarkers())),
+          this.bShoot && !this.p1Dead) {
             var t = this.role.getGun(0);
             t && (t.isChamberEmpty ? this.battleUI.showWarning("主武器没弹药啦！") : (this.__wbStillFired = !0, t.shoot()))
           }
@@ -12935,8 +13012,12 @@ var Laya = window.Laya = function(t) {
           // 返航阶段：进入集合点范围即算完成任务（用 loc 避免摄像机边缘回绕导致坐标跳变）
           if (2 == this.__wbPhase && this.__wbRally && this.role && !this.p1Dead) {
             var d = v.distance(this.role.loc, this.__wbRally);
-            if (this.battleUI && !this.bGameOver && 0 == this.__wbRallyWarn && d < 900) this.__wbRallyWarn = 1, this.battleUI.showWarning("已抵达集合点附近，保持低速盘旋！");
-            d < 400 && !this.bGameOver && this.gameOver(!0)
+            if (this.battleUI && !this.bGameOver && 0 == this.__wbRallyWarn && d < 1400) this.__wbRallyWarn = 1, this.battleUI.showWarning("已进入集合点范围，保持盘旋等待判定！");
+            // 集合点判定半径 700（与大地图圈一致）；连续在圈内 200ms 才算抵达，避免高速掠过瞬时漏判
+            if (d < 700 && !this.bGameOver) {
+              this.__wbRallyIn = (this.__wbRallyIn || 0) + i.timer.delta;
+              this.__wbRallyIn >= 200 && this.gameOver(!0)
+            } else this.__wbRallyIn = 0
           }
         }
       }, s.wbTeachNext = function(t) {
@@ -21107,7 +21188,7 @@ s.showTaskInfo = function() {
           var e = this.role.gunArr[1];
           e instanceof com.ocean.game.BombRack && (this.weapon2Btn.skin = "battle/uiBombBtn.png")
         }
-        this.miniMap.skin = t.miniMap, t.destination ? (this.destFrame.skin = "battle/destIcon.png", this.destFrame.visible = !0, this.destFrame.anchorX = .5, this.destFrame.anchorY = .5, this.destFrame.x = t.destination.x / this.scene.mapWidth * 200, this.destFrame.y = t.destination.y / this.scene.mapWidth * 200) : this.destFrame.visible = !1, this.timeSpt.visible = t.limitTime > 0 ? !0 : !1, this.dashSpt.removeChildren();
+        this.miniMap.skin = t.miniMap, t.destination ? (this.destFrame.skin = "battle/destIcon.png", this.destFrame.visible = !0, this.destFrame.anchorX = .5, this.destFrame.anchorY = .5, this.destFrame.x = t.destination.x / this.scene.mapWidth * 200, this.destFrame.y = t.destination.y / this.scene.mapHeight * 200) : this.destFrame.visible = !1, this.timeSpt.visible = t.limitTime > 0 ? !0 : !1, this.dashSpt.removeChildren();
         for (var i = 1 == this.role.gunArr.length ? -48 : -103, s = 0; s < this.role.gunArr.length; s++) {
           e = this.role.gunArr[s];
           var n = new Xn(e, s);
@@ -21125,7 +21206,7 @@ s.showTaskInfo = function() {
                 s = this.scene.vpRect.height / this.scene.mapHeight * 200;
               this.vpFrame.graphics.drawRect(200 * t, 200 * e, i, s, null, "#ffffff")
             }
-          this.destFrame.visible && (this.destFrame.x = this.mission.destination.x / this.scene.mapWidth * 200, this.destFrame.y = this.mission.destination.y / this.scene.mapWidth * 200)
+          this.destFrame.visible && (this.destFrame.x = this.mission.destination.x / this.scene.mapWidth * 200, this.destFrame.y = this.mission.destination.y / this.scene.mapHeight * 200)
         }
       }, s.update = function(t) {
         if (this.wheelImg.rotation = g.rad2deg(this.role.rotation), this.aimVec) {
@@ -22047,20 +22128,20 @@ s.showTaskInfo = function() {
         if (window.__wbChapterDragging) return;
         if (0 == this._dataSource.state) this._dataSource.wnd.event("select", this._dataSource);
         else if (1 == this._dataSource.state) e = "是否花费 " + this._dataSource.money + "银币，开启该章节", i = new ur(e), b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
-          y.storage.silver < t._dataSource.money ? b.showMessage("银币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.storage.missionCfg[t._dataSource.index].state = 0, y.storage.silver -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
+          y.storage.silver < t._dataSource.money ? b.showMessage("银币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.wbSetChapterState(t._dataSource, 0), y.storage.silver -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
         });
         else if (2 == this._dataSource.state) {
           var e = "是否花费 " + this._dataSource.money + "金币，开启该章节",
             i = new ur(e);
           b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
-            y.storage.gold < t._dataSource.money ? b.showMessage("金币不足") : (t._dataSource.state = 0, y.storage.missionCfg[t._dataSource.index].state = 0, y.storage.gold -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
+            y.storage.gold < t._dataSource.money ? b.showMessage("金币不足") : (t._dataSource.state = 0, y.wbSetChapterState(t._dataSource, 0), y.storage.gold -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
           })
         } else if (3 == this._dataSource.state) {
           // state 3：银币 + 金币同时支付（第六章《帝国苍穹》49000 银 + 120 金）
           var e3 = "是否花费 " + this._dataSource.money + "银币 和 " + (this._dataSource.money2 || 0) + "金币，开启该章节",
             i3 = new ur(e3);
           b.popUpDialog(i3), i3.confirmHandle = _.create(this, function() {
-            y.storage.silver < t._dataSource.money || y.storage.gold < (t._dataSource.money2 || 0) ? b.showMessage("银币或金币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.storage.missionCfg[t._dataSource.index].state = 0, y.storage.silver -= t._dataSource.money, y.storage.gold -= t._dataSource.money2 || 0, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
+            y.storage.silver < t._dataSource.money || y.storage.gold < (t._dataSource.money2 || 0) ? b.showMessage("银币或金币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.wbSetChapterState(t._dataSource, 0), y.storage.silver -= t._dataSource.money, y.storage.gold -= t._dataSource.money2 || 0, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
           })
         }
       }, r(0, s, "dataSource", t.prototype._$get_dataSource, function(t) {
@@ -22114,8 +22195,17 @@ s.showTaskInfo = function() {
         // 章节 index 保留原值（美&德 0~9），getGateId / missionCfg[index] / 老存档进度完全不变
         this.__wbCampaign = "us";
         this.__wbJPChapters = [];
-        for (var jpc = 0; 8 > jpc; jpc++)
-          this.__wbJPChapters.push(new l("第" + window.wbCNNum(jpc + 1) + "章：情报未解锁", jpc + 1, 0, 0, !1, !1, this, !0));
+        // 赤日沉旗：第一章《烽烟初起》12 关开放（id 133~144），其余章节保持「情报未解锁」占位
+        this.wbJPChapterNames = ["烽烟初起", "舰队东来", "怒海争锋", "孤岛鏖战", "长空拉锯", "铁翼压境", "落日反击", "旭日西沉"];
+        this.wbJPChapterPrices = [0, 12000, 28000, 52000, 98000, 49000, 240, 550];
+        this.wbJPChapterGold = [0, 0, 0, 0, 0, 120, 240, 550];
+        for (var jpc = 0; 8 > jpc; jpc++) {
+          var jph = 0 === jpc,
+            jch = new l("第" + window.wbCNNum(jpc + 1) + "章：" + (jph ? this.wbJPChapterNames[jpc] : "情报未解锁"), jpc + 1,
+              jph ? 0 : this.wbJPChapterPrices[jpc], (y.wbJPProgress()[jpc + 1] || {}).state || 0, !1, !1, this, !jph);
+          jch.money2 = jph ? 0 : this.wbJPChapterGold[jpc], jch.wbWarzone = "jp", jch.wbPlaceholder = !jph;
+          this.__wbJPChapters.push(jch)
+        }
         this.wbInitCampaignTabs();
         var wbVisibleChapters = this.wbCampaignChapters();
 
@@ -22292,20 +22382,20 @@ s.showTaskInfo = function() {
         if (null != e)
           if (0 == e.state) this.setSelectChapter(e);
           else if (1 == e.state) i = "是否花费 " + e.money + "银币，开启该章节", s = new ur(i), b.popUpDialog(s), s.confirmHandle = _.create(this, function() {
-          y.storage.silver < e.money ? b.showMessage("银币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.storage.missionCfg[e.index].state = 0, y.storage.silver -= e.money, y.saveData())
+          y.storage.silver < e.money ? b.showMessage("银币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.wbSetChapterState(e, 0), y.storage.silver -= e.money, y.saveData())
         });
         else if (2 == e.state) {
           var i = "是否花费 " + e.money + "金币，开启该章节",
             s = new ur(i);
           b.popUpDialog(s), s.confirmHandle = _.create(this, function() {
-            y.storage.gold < e.money ? b.showMessage("金币不足") : (e.state = 0, t.setSelectChapter(e), y.storage.missionCfg[e.index].state = 0, y.storage.gold -= e.money, y.saveData())
+            y.storage.gold < e.money ? b.showMessage("金币不足") : (e.state = 0, t.setSelectChapter(e), y.wbSetChapterState(e, 0), y.storage.gold -= e.money, y.saveData())
           })
         } else if (3 == e.state) {
           // state 3：银币 + 金币同时支付（第六章《帝国苍穹》49000 银 + 120 金）
           var i3 = "是否花费 " + e.money + "银币 和 " + (e.money2 || 0) + "金币，开启该章节",
             s3 = new ur(i3);
           b.popUpDialog(s3), s3.confirmHandle = _.create(this, function() {
-            y.storage.silver < e.money || y.storage.gold < (e.money2 || 0) ? b.showMessage("银币或金币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.storage.missionCfg[e.index].state = 0, y.storage.silver -= e.money, y.storage.gold -= e.money2 || 0, y.saveData())
+            y.storage.silver < e.money || y.storage.gold < (e.money2 || 0) ? b.showMessage("银币或金币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.wbSetChapterState(e, 0), y.storage.silver -= e.money, y.storage.gold -= e.money2 || 0, y.saveData())
           })
         }
       },       s.refresh = function() {
@@ -22323,7 +22413,7 @@ s.showTaskInfo = function() {
         this.chapterList.refresh && this.chapterList.refresh();
         this.wbChUpdateBar && this.wbChUpdateBar()
       }, s.setSelectChapter = function(t) {
-        e.chapterIndex = t.index, null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
+        e.chapterIndex = t.index, e.wbWarzone = t.wbWarzone || "us", null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
         // 英&日战区占位章节：只展示章节名，关卡网格全隐藏，右侧给「暂未更新」提示，不读任何关卡配置
         if (t.wbPlaceholder) {
           for (var ph = 0; ph < this.itemArr.length; ph++) this.itemArr[ph].visible = !1;
@@ -22340,8 +22430,9 @@ s.showTaskInfo = function() {
           return
         }
         this.wbIntelTxt && (this.wbIntelTxt.visible = !1);
+        var wbProg = "jp" === e.wbWarzone ? y.wbJPProgress() : y.storage.missionCfg;
         var o = 0 === e.chapterIndex && y.storage.missionCfg[9] && y.storage.missionCfg[9].curGate >= 12;
-        for (var i = y.storage.missionCfg[e.chapterIndex], s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
+        for (var i = wbProg[e.chapterIndex] || { curGate: 1 }, s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
           var r = this.itemArr[n];
           // 第零章：gate1（教学）免费；gate2/gate3（阅兵关）需通关第9章第12关；超出本章关数的按钮隐藏
           if (0 === e.chapterIndex && n >= 1 && n <= 2 && n < s) r.visible = !0, r.lock = o ? !1 : !0;
@@ -22389,6 +22480,8 @@ s.showTaskInfo = function() {
         return 0 >= t ? 8 : 12
       }, e.getGateId = function(t, e) {
         if (0 >= t) return 1 === e ? 0 : 2 === e ? 122 : 3 === e ? 123 : 4 === e ? 124 : 5 === e ? 125 : 6 === e ? 126 : 7 === e ? 127 : 8 === e ? 128 : 0;
+        // 赤日沉旗：第一章 id 133~144
+        if ("jp" === this.wbWarzone) return 12 * (t + 10) + e;
         return 12 * (t - 1) + e
       }, e
     }(Rn),
@@ -23065,7 +23158,10 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
-          "v1.6.0\n　· 新增飞行员精通技能：通关怒海坚城 1-12 后解锁，在飞行员档案中查看\n　· 熟练驾驶 / 不死鸟重生 / 干扰弹 / 损管训练 / 冷却复位 / 抗震结构 / 备弹冗余\n　· 前三级银币、后两级金币；技能可随时回退，返还 75% 已消耗资源\n　· 精通技能面板改为双列卡片布局，提示信息始终置顶",
+          "v1.6.0\n　· 赤日沉旗（英日战场）第一章《烽烟初起》开放，共 12 关；其余章节仍为情报未解锁\n　· 关卡包含击落空中目标、摧毁地面/水面目标与护航，难度逐关爬升\n　· 新增飞行员精通技能：通关怒海坚城 1-12 或赤日沉旗 1-12 后解锁，在飞行员档案中查看\n　· 熟练驾驶 / 不死鸟重生 / 干扰弹 / 损管训练 / 冷却复位 / 抗震结构 / 备弹冗余\n　· 前三级银币、后两级金币；技能可随时回退，返还 75% 已消耗资源\n　· 精通技能面板改为双列卡片布局，提示信息始终置顶
+　· 修复设施关「返回集合点」判定：集合点在实际地图标出范围圈，进入圈内稳定判定成功
+　· 多目标关（多个飞机/建筑/舰船）在实际地图逐个标注目标，不再只靠小地图一个点
+　· 修正赤日沉旗 1-4 目标识别（原目标指向友机）与巡逻艇出界消失；1-10 换全海图，改用无火力运输船+巡逻艇护航",
           "v1.5.1\n　· 修复了部分存档码无法验证的问题\n　· 修复了关卡结束后概率卡死的问题\n　· 修复了英系、日系战机的部分研发节点\n　· 优化了界面排布",
           "v1.5.0  新增资源缓存，可提前下载关卡资源；版本更新后首次进入主界面自动打开更新日志；修复帮助说明图片不显示的问题。",
           "v1.4.1  平衡性调整。",
@@ -23142,12 +23238,14 @@ s.showTaskInfo = function() {
       }, s.onChapterClick = function() {
         var t = y.storage;
         if (t.__wb_chapterOn) {
-          t.missionCfg = t.__wb_chapterBak, t.__wb_chapterOn = !1, this.chapterBtn.label = "章节全解"
+          t.missionCfg = t.__wb_chapterBak, t.__wb_jpProgBak && (t.__wbJPProgress = t.__wb_jpProgBak), t.__wb_chapterOn = !1, this.chapterBtn.label = "章节全解"
         } else {
           t.__wb_chapterBak = JSON.parse(JSON.stringify(t.missionCfg));
+          t.__wb_jpProgBak = JSON.parse(JSON.stringify(y.wbJPProgress()));
           for (var i = 0; i < t.missionCfg.length; i++) {
             t.missionCfg[i].state = 0, t.missionCfg[i].curGate = 12
           }
+          y.wbJPProgress().forEach(function(it) { it.state = 0, it.curGate = 12 });
           t.__wb_chapterOn = !0, this.chapterBtn.label = "恢复章节"
         }
         y.saveData();
@@ -23155,7 +23253,8 @@ s.showTaskInfo = function() {
         if (mi && mi.chapterList) {
           for (var s = 0; s < mi.chapterList.array.length; s++) {
             var item = mi.chapterList.array[s];
-            item.state = t.missionCfg[item.index].state
+            var wbP = "jp" === item.wbWarzone ? y.wbJPProgress() : t.missionCfg;
+            item.state = (wbP[item.index] || {}).state || 0
           }
           mi.refresh()
         }
@@ -23219,6 +23318,8 @@ s.showTaskInfo = function() {
             uk: [],
             jp: [],
             mission: [],
+            // 赤日沉旗独立进度：老存档码没有 jpm 时保持默认
+            jpm: [],
             // 成就：只存已达成 id 列表（未达成的不写，存档体积更小）。注意 makeSaveStr 里 t 是 storage，模块本身用 y
             ach: y.wbAchIds()
           },
@@ -23233,6 +23334,8 @@ s.showTaskInfo = function() {
         for (i = 0; i < t.britainTree.length; i++) e.uk.push([t.britainTree[i].id, t.britainTree[i].state]);
         for (i = 0; i < t.japanTree.length; i++) e.jp.push([t.japanTree[i].id, t.japanTree[i].state]);
         for (i = 0; i < t.missionCfg.length; i++) e.mission.push([t.missionCfg[i].state, t.missionCfg[i].curGate]);
+        var jpp = y.wbJPProgress();
+        for (i = 0; i < jpp.length; i++) e.jpm.push([jpp[i].state, jpp[i].curGate]);
         var n = this.__b64enc(JSON.stringify(e)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         return "DF1." + n + "." + this.saveChk(n)
       }, s.decodeSave = function(t) {
@@ -23319,6 +23422,11 @@ s.showTaskInfo = function() {
         }
         y.wbSkillClampAll();
         for (i = 0; i < e.missionCfg.length && i < t.mission.length; i++) e.missionCfg[i].state = t.mission[i][0], e.missionCfg[i].curGate = t.mission[i][1];
+        // 赤日沉旗进度：老存档码没有 jpm 时保持新档默认，不串档
+        if (t.jpm && t.jpm.length) {
+          var jpProg = y.wbJPProgress();
+          for (i = 0; i < jpProg.length && i < t.jpm.length; i++) jpProg[i].state = t.jpm[i][0], jpProg[i].curGate = t.jpm[i][1]
+        }
         // 成就：老档没有 ach 字段时按当前进度重算一次（导入的存档也算数）
         // 导入的存档带着作弊标记 -> 成就永久关闭；否则按当前进度重算一次
         var wa = {};
@@ -23777,10 +23885,10 @@ s.showTaskInfo = function() {
         // 三个作弊动作：先过闸门（未作弊的存档会先弹原生确认窗）
         s.toggleChapter = function(t) {
           y.wbCheatGate(function() {
-            var e = y.storage;
-            e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_chapterOn = !1) : (e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.missionCfg.forEach(function(it) {
+            var e = y.storage, jpp = y.wbJPProgress();
+            e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_jpProgBak && (e.__wbJPProgress = e.__wb_jpProgBak), e.__wb_chapterOn = !1) : (e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.__wb_jpProgBak = JSON.parse(JSON.stringify(jpp)), e.missionCfg.forEach(function(it) {
               it.state = 0, it.curGate = 12
-            }), e.__wb_chapterOn = !0), y.saveData(), t && t()
+            }), jpp.forEach(function(it) { it.state = 0, it.curGate = 12 }), e.__wb_chapterOn = !0), y.saveData(), t && t()
           })
         }, s.toggleMoney = function(t) {
           y.wbCheatGate(function() {
@@ -24215,12 +24323,12 @@ s.showTaskInfo = function() {
           n = a ? a.bDouble : !1, a && (a.bDouble = !1);
           // 注意：压缩变量 ir(=MissionUI) 在离线 bundle 里运行时是 undefined，直接用会抛异常；
           // 结算界面构造抛错 → 任务打完看不到结算、界面卡死。统一用显式类引用。
-          var h = y.storage.missionCfg[com.ocean.ui.MissionUI.chapterIndex],
+          var wbProg = y.wbProgressForMission(t.gateIndex),
+            h = wbProg[com.ocean.ui.MissionUI.chapterIndex] || { curGate: 1 },
             o = t.gateIndex % 12;
           o == h.curGate && h.curGate < 12 && (h.curGate += 1),
-          // 精通技能解锁：怒海坚城 1-12 通关。赤日沉旗在本版本只有占位章节，
-          // 等该战区真正上线时，在它的 1-12 胜利结算处同样调用 wbUnlockPilotSkills('jp-1-12') 即可。
-          s && 1 === com.ocean.ui.MissionUI.chapterIndex && 12 === t.gateIndex && y.wbUnlockPilotSkills("haicheng-1-12"),
+          // 精通技能解锁：怒海坚城 1-12 或赤日沉旗 1-12 均可
+          s && 1 === com.ocean.ui.MissionUI.chapterIndex && (12 === t.gateIndex || 144 === t.gateIndex) && y.wbUnlockPilotSkills(144 === t.gateIndex ? "jp-1-12" : "haicheng-1-12"),
           s && 9 == com.ocean.ui.MissionUI.chapterIndex && h.curGate >= 12 && !y.storage.__wb_testUnlocked && (y.storage.__wb_testUnlocked = !0, y.saveData(), b.showMessage("恭喜通关全部章节！测试飞机已解锁，快去科技树查看吧！"))
         }
         var l = s ? t.prize : 0;
