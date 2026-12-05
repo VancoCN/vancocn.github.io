@@ -432,7 +432,13 @@ var Laya = window.Laya = function(t) {
         // 序列码系统：管理员权限 + 作弊豁免 + 第六章《帝国苍穹》隐藏标记（2026-10-11）
         this.__wb_admin = !1, this.__wb_noCheatPun = !1, this.__wb_chapter6Unlock = !1,
         // 飞行员精通技能：通关怒海坚城 1-12（或将来赤日沉旗 1-12）后解锁；等级表 __wbSkills
-        this.__wbSkillUnlock = !1, this.__wbSkillUnlockFrom = "", this.__wbSkills = {}, this.garageList = [{
+        this.__wbSkillUnlock = !1, this.__wbSkillUnlockFrom = "", this.__wbSkills = {},
+        // 设置面板（v1.9.0 修订）：主界面 BGM / 语音 / 局内 BGM 各自开关 + 独立音量
+        this.__wbAudio = { main: !0, voice: !0, battle: !0, mainVol: 1, voiceVol: 1, battleVol: 1 },
+        // 赤日沉旗（独立进度）：8 章，index 0 占位；第一章开放，其余保持未开启
+        this.__wbJPProgress = [0, 0, 1, 1, 1, 1, 3, 2, 2].map(function(wbS) {
+          return { state: wbS, curGate: 1 }
+        }), this.garageList = [{
           id: "plane2",
           bDouble: !0,
           upgrade: [0, 0, 0, 0]
@@ -1146,6 +1152,8 @@ var Laya = window.Laya = function(t) {
         t.storage.britainTree && t.storage.britainTree.length || (t.storage.britainTree = (new c).britainTree), t.storage.japanTree && t.storage.japanTree.length || (t.storage.japanTree = (new c).japanTree);
         // 新作弊开关：老存档缺字段 -> 补默认关闭（2026-09-29 发动机不过热/弹药无限）
         null == t.storage.__wb_heatOn && (t.storage.__wb_heatOn = !1), null == t.storage.__wb_ammoOn && (t.storage.__wb_ammoOn = !1);
+        // 赤日沉旗独立进度：老存档缺字段时懒补齐，默认只有第一章开放
+        null == t.storage.__wbJPProgress && (t.storage.__wbJPProgress = (new c).__wbJPProgress);
         // 作弊开关一次性迁移到"作弊选项"二级菜单。
         // 老存档里如果之前开过任何作弊（章节全解/货币增加/血量锁定），则视为已作弊 -> 成就永久关闭；
         // 之后默认全是关闭状态（__wbCheatApplied 保证只判断一次，玩家后续再开菜单不会反复重置）。
@@ -1162,7 +1170,14 @@ var Laya = window.Laya = function(t) {
         // 飞行员精通技能：老存档默认未解锁；已解锁存档缺技能等级表时补空表
         null == t.storage.__wbSkillUnlock && (t.storage.__wbSkillUnlock = !1),
         null == t.storage.__wbSkillUnlockFrom && (t.storage.__wbSkillUnlockFrom = ""),
-        t.storage.__wbSkills && "object" == typeof t.storage.__wbSkills || (t.storage.__wbSkills = {}),
+        t.storage.__wbSkills && "object" == typeof t.storage.__wbSkills || (t.storage.__wbSkills = {});
+        // 音效设置：老存档缺字段时补默认（三开 + 满音量），不重置已有设置
+        var wbAud = t.storage.__wbAudio;
+        if (!wbAud || "object" != typeof wbAud) wbAud = t.storage.__wbAudio = t.wbAudioDefaults();
+        else wbAud = t.storage.__wbAudio = t.wbAudioGet();
+        null == wbAud.main && (wbAud.main = !0), null == wbAud.voice && (wbAud.voice = !0), null == wbAud.battle && (wbAud.battle = !0);
+        var wbVol = parseFloat(wbAud.vol);
+        wbAud.vol = isNaN(wbVol) ? 1 : Math.max(0, Math.min(1, wbVol));
         t.wbSkillClampAll();
         var e = i.loader.getRes("res/cfg/GunCfg.json");
         com.ocean.ui.DataManager.setJsonData("gunCfg", e);
@@ -1671,6 +1686,99 @@ var Laya = window.Laya = function(t) {
         // 冷却复位：只缩短过热后的强制停转，不提高热量上限、不清零热量
         if (!role || !role.bMainRole) return 4000;
         return Math.max(2500, 4000 - 300 * t.wbSkillLevel("vent"))
+      },
+      // 赤日沉旗独立进度：老存档懒补齐；id 133~144（第一章）走这张表，不碰怒海坚城进度
+      t.wbJPProgress = function() {
+        var a = t.storage.__wbJPProgress;
+        if (!a || !a.length) a = [];
+        var wbDef = [0, 0, 1, 1, 1, 1, 3, 2, 2];
+        for (var i = a.length; i < 9; i++) a.push({ state: wbDef[i] || 0, curGate: 1 });
+        t.storage.__wbJPProgress = a;
+        return a
+      }, t.wbProgressForMission = function(e) {
+        e = parseInt(e) || 0;
+        return e >= 133 && e <= 228 ? t.wbJPProgress() : t.storage.missionCfg
+      }, t.wbSetChapterState = function(ch, st) {
+        if (!ch) return;
+        if ("jp" === ch.wbWarzone) {
+          var jp = t.wbJPProgress()[ch.index];
+          if (jp) jp.state = st
+        } else if (t.storage.missionCfg[ch.index]) t.storage.missionCfg[ch.index].state = st
+        if (0 === st) t.wbSfx("chapter")
+      }, t.wbSfx = function(key) {
+        // 语音播报（v1.9.0 修订）：9 项 wb_* 人声与开场/结算同属 voice，不单列「界面音效」
+        var map = {
+          dev: "res/sound/wb_developed.wav", back: "res/sound/wb_canceled.wav",
+          win: "res/sound/wb_accomplished.wav", chapter: "res/sound/wb_chapter.wav",
+          sell: "res/sound/wb_sold.wav", buy: "res/sound/wb_purchased.wav",
+          refund: "res/sound/wb_reverted.wav", skill: "res/sound/wb_skill.wav",
+          remake: "res/sound/wb_modified.wav"
+        }, url = map[key];
+        if (url && Z && Z.playSound) try { t.wbPlaySound(url, "voice") } catch (e) {}
+      }, t.wbBackMain = function() {
+        t.wbSfx("back"), b.showWindow(cr)
+      }, t.wbAudioKeys = ["main", "voice", "battle"],
+      t.wbAudioDefaults = function() {
+        return { main: !0, voice: !0, battle: !0, mainVol: 1, voiceVol: 1, battleVol: 1 };
+      }, t.wbAudioGet = function() {
+        var d = t.wbAudioDefaults(), a = t.storage && t.storage.__wbAudio;
+        if (!a || "object" != typeof a) return d;
+        t.wbAudioKeys.forEach(function(k) {
+          d[k] = !1 !== a[k];
+          var v = parseFloat(a[k + "Vol"]);
+          if (!isNaN(v)) d[k + "Vol"] = Math.max(0, Math.min(1, v));
+          else if (a.vol !== undefined) {
+            // 老档只有一个全局 vol：迁移到三项（保留老存档行为）
+            var ov = parseFloat(a.vol);
+            if (!isNaN(ov)) d[k + "Vol"] = Math.max(0, Math.min(1, ov))
+          }
+        });
+        // v1.9.0 老档合并：原「界面音效」其实就是语音。开关取两者交集，音量只在语音未单独调过时继承。
+        if (a.sfx !== undefined || a.sfxVol !== undefined) {
+          if (a.sfx === false) d.voice = false;
+          var sv = parseFloat(a.sfxVol), vv0 = parseFloat(a.voiceVol);
+          if (!isNaN(sv) && (isNaN(vv0) || Math.abs(vv0 - 1) < 1e-6)) d.voiceVol = Math.max(0, Math.min(1, sv));
+          if (t.storage && "object" == typeof t.storage) t.storage.__wbAudio = d;
+        }
+        return d;
+      }, t.wbAudioApply = function() {
+        var a = t.wbAudioGet(), ctx = t.__wbAudioMusicCtx || "main";
+        // 只按当前正在播放的音乐分类设音量；语音音量由 wbPlaySound 写 channel，不再串到全局音效音量
+        try { Z.setMusicVolume(a[ctx + "Vol"]) } catch (e) {}
+        return a;
+      }, t.wbAudioOn = function(k) {
+        return !!t.wbAudioGet()[k];
+      }, t.wbAudioSet = function(k, v) {
+        var a = t.wbAudioGet();
+        a[k] = !!v, t.storage.__wbAudio = a, t.saveData();
+        // 只有当前正在播放的那一类音乐才受开关影响，另一类保持原状
+        if (("main" === k || "battle" === k) && (t.__wbAudioMusicCtx || "main") === k) {
+          if (!a[k]) try { Z.stopMusic() } catch (e) {}
+          else {
+            var wbUrl = t.__wbAudioMusicUrl;
+            if (wbUrl && !Z._tMusic) try { Z.setMusicVolume(a[k + "Vol"]), Z.playMusic(wbUrl) } catch (e) {}
+          }
+        }
+        return t.wbAudioApply();
+      }, t.wbAudioSetVolume = function(k, v) {
+        var a = t.wbAudioGet(), n = parseFloat(v);
+        a[k + "Vol"] = isNaN(n) ? 1 : Math.max(0, Math.min(1, Math.round(n * 10) / 10));
+        t.storage.__wbAudio = a, t.saveData();
+        return t.wbAudioApply();
+      }, t.wbPlayMusic = function(url, ctx) {
+        var a = t.wbAudioGet();
+        ctx = ctx || "main";
+        t.__wbAudioMusicCtx = ctx, t.__wbAudioMusicUrl = url;
+        if (!a[ctx]) { try { Z.stopMusic() } catch (e) {}; return null; }
+        try { Z.setMusicVolume(a[ctx + "Vol"]) } catch (e) {}
+        return Z.playMusic(url);
+      }, t.wbPlaySound = function(url, key) {
+        var a = t.wbAudioGet();
+        key = key || "voice";
+        if (!a[key]) return null;
+        var ch = Z.playSound(url);
+        if (ch) try { ch.volume = a[key + "Vol"] } catch (e) {}
+        return ch;
       }, t.wbPlaneState = function(e, i) {
         // 在给定科技树里查某架飞机的 state（找不到返回 0）
         if (!e) return 0;
@@ -12449,7 +12557,7 @@ var Laya = window.Laya = function(t) {
       return       s.init = function(t) {
         this.bGameOver = !1, this.bShoot = !1, this.bBomb = !1, this.curTaskNum = 0, this.teachStep = null, this.teachP1 = 0, this.teachP2 = 0, this.missionCfg = t, this.miniMap = "res/map/" + t.src + ".png", this.gScene.loadMap("res/map/" + t.src + ".json"), this.gScene.produceClound(t.cloudNum), this.limitTime = Number(t.limitTime), this.limitTime > 0 && i.timer.once(1e3 * this.limitTime, this, this.onTimeOut), this.gateIndex = parseInt(t.id), this.taskType = t.taskType, this.taskDesc = t.goal, this.taskObjID = t.param1, this.taskNum = parseInt(t.param2), this.destination = g.parsePointsString(t.param3)[0], this.prize = parseInt(t.prize), this.honor = parseInt(t.honor),
         // 新任务类型 wbFacility（第零章 0-6）：摧毁敌方基地设施后，限时返回地图指定集合点
-        this.__wbPhase = 1, this.__wbFacility = "wbFacility" == t.taskType, this.__wbReturnLimit = Number(t.param4) > 0 ? Number(t.param4) : 60, this.__wbRally = this.__wbFacility ? g.parsePointsString(t.param3)[0] : null, this.destination = this.__wbFacility ? null : this.destination, this.__wbSpawnAfter = this.__wbFacility && t.spawnAfter && t.spawnAfter.length ? t.spawnAfter : null, this.__wbConvoy = "wbConvoy" == t.taskType, this.__wbConvoyIds = {}, this.__wbConvoyNeed = parseInt(t.param2) > 0 ? parseInt(t.param2) : 3, this.__wbConvoyAlive = this.__wbConvoyNeed, this.__wbFog = "wbFog" == t.taskType, // wbKeepOne：半剧情关（6-8 黑星期四）——被保护目标只要还剩一架就不算失败
+        this.__wbPhase = 1, this.__wbFacility = "wbFacility" == t.taskType, this.__wbReturnLimit = Number(t.param4) > 0 ? Number(t.param4) : 60, this.wbUseRally = "1" === t.wbRally, this.__wbRally = this.__wbFacility && this.wbUseRally ? g.parsePointsString(t.param3)[0] : null, this.destination = this.__wbFacility ? null : this.destination, this.__wbSpawnAfter = this.__wbFacility && t.spawnAfter && t.spawnAfter.length ? t.spawnAfter : null, this.__wbConvoy = "wbConvoy" == t.taskType, this.__wbConvoyIds = {}, this.__wbConvoyNeed = parseInt(t.param2) > 0 ? parseInt(t.param2) : 3, this.__wbConvoyAlive = this.__wbConvoyNeed, this.__wbFog = "wbFog" == t.taskType, // wbKeepOne：半剧情关（6-8 黑星期四）——被保护目标只要还剩一架就不算失败
     this.__wbKeepOne = "1" === t.wbKeepOne, this.__wbNight = "1" === t.wbNight, this.__wbFogR = Number(t.param3) > 0 ? Number(t.param3) : 430, this.__wbFogSpr = null, this.__wbFogRecs = null, this.__wbFogSpr2 = null, this.__wbFogRecs2 = null, // wbRadar=single：雷达受损，小地图只显示自机 + 最近的一名敌人（与 __wbFog 的「雷达全失」区分）
     window.__wbRadarSingle = "single" === t.wbRadar; if (this.__wbConvoy) for (var wbc in t.object) if (t.object[wbc] && -1 != ("," + t.param1 + ",").indexOf("," + t.object[wbc].id + ",")) this.__wbConvoyIds[t.object[wbc].id] = !0;
         // wbKeepOne：初始 curTaskNum=被保护目标数，HUD「剩余 x/y」开局就正确（首次阵亡后按实际存活数重算）
@@ -12527,8 +12635,9 @@ var Laya = window.Laya = function(t) {
           // 章节显示名按可见顺序连续 1-8：隐藏的废稿第六章（帝国苍穹）不计入编号；
           // 开场过场显示「战区-第X章-标题」，例：怒海坚城-第一章-重燃战火（编号一律中文数字）
           wbC6 = !!(y.storage && y.storage.__wb_chapter6Unlock),
-          wbCn = n >= 7 && 9 >= n && !wbC6 ? n - 1 : n,
-          a = 0 >= n ? "训练场" : "怒海坚城-第" + window.wbCNNum(wbCn) + "章-" + (["", "重燃战火", "闪电战", "海狮计划", "不列颠之鹰", "北非空战", "帝国苍穹", "西线反击", "条顿悲歌", "消灭残敌"][n] || "");
+          wbJP = "jp" === t.warzone,
+          wbCn = !wbJP && n >= 7 && 9 >= n && !wbC6 ? n - 1 : n,
+          a = 0 >= n ? "训练场" : (wbJP ? "赤日沉旗" : "怒海坚城") + "-第" + window.wbCNNum(wbCn) + "章-" + ((wbJP ? ["", "烽烟初起", "舰队东来", "怒海争锋", "孤岛鏖战", "长空拉锯", "铁翼压境", "落日反击", "旭日西沉"] : ["", "重燃战火", "闪电战", "海狮计划", "不列颠之鹰", "北非空战", "帝国苍穹", "西线反击", "条顿悲歌", "消灭残敌"])[n] || "");
         // 进入关卡过场动画：先停掉主界面 BGM（bgMusic0），让过场期间只有开场音效 missionStart.wav；
         // 战斗 BGM 会在 onIntroEnd 里再起（playMusic 内部也会兜底停旧音乐）。
         this.bCutscene = !0, this.pause = !0, Z.stopMusic();
@@ -12548,14 +12657,14 @@ var Laya = window.Laya = function(t) {
         p.text = "目标：" + (t.goal || ""), p.font = "SimHei", p.fontSize = 22, p.color = "#c8d4e0", p.width = 700, p.align = "center", p.x = -350, p.y = 95, l.addChild(p);
         l.graphics.drawLine(-170, -112, 170, -112, "#6b7f93", 2), l.graphics.drawLine(-170, 140, 170, 140, "#6b7f93", 2), this.introMc = h, this.addChild(h), h.alpha = 0, Se.to(h, {
           alpha: 1
-        }, 280), h.on("click", this, this.skipIntro), Z.playSound("res/sound/missionStart.wav"), i.timer.once(2600, this, this.onIntroEnd)
+        }, 280), h.on("click", this, this.skipIntro), y.wbPlaySound("res/sound/missionStart.wav", "voice"), i.timer.once(2600, this, this.onIntroEnd)
       }, s.skipIntro = function() {
         this.bCutscene && (i.timer.clear(this, this.onIntroEnd), this.onIntroEnd())
       }, s.onIntroEnd = function() {
         if (this.bCutscene) {
           // 淡出一开始就解除暂停并起战斗 BGM：让地图/场景在黑幕淡出期间已经跑起来，
           // 避免淡出结束后场景才第一帧渲染造成的"卡一下"。
-          this.pause = !1, this.loopChannel = Z.playMusic("res/sound/bgMusic" + this.bgmIndex + ".mp3"), Z.setMusicVolume(1), Se.to(this.introMc, {
+          this.pause = !1, y.wbAudioOn("battle") ? (this.loopChannel = y.wbPlayMusic("res/sound/bgMusic" + this.bgmIndex + ".mp3", "battle")) : (this.loopChannel = null, Z.stopMusic()), Se.to(this.introMc, {
             alpha: 0
           }, 380, null, _.create(this, this.onIntroDone))
         }
@@ -12616,7 +12725,8 @@ var Laya = window.Laya = function(t) {
         if (this.__wbConvoy && this.__wbConvoyIds[t.id]) { if (--this.__wbConvoyAlive <= 0) return this.gameOver(!1), void 0; this.showTaskInfo(); }
         // 设施摧毁类任务：设施全部摧毁后不结算胜利，而是进入"限时返航"阶段
         if (this.__wbFacility && 1 == this.__wbPhase && this.__wbFacIds && this.__wbFacIds[t.id]) {
-          this.curTaskNum++, this.showTaskInfo(), this.curTaskNum >= this.taskNum && this.enterReturnPhase();
+          // 集合点返航只在关底关（wbRally:"1"）启用；普通设施关摧毁完直接胜利
+          this.curTaskNum++, this.showTaskInfo(), this.curTaskNum >= this.taskNum && (this.wbUseRally ? this.enterReturnPhase() : this.gameOver(!0));
           return void 0
         }
         return t.id == this.taskObjID && (this.curTaskNum++, this.showTaskInfo(), this.curTaskNum >= this.taskNum && ("kill" == this.taskType ? this.gameOver(!0) : this.gameOver(!1))), void 0
@@ -12628,7 +12738,25 @@ var Laya = window.Laya = function(t) {
           // battleUI 的 duration 是它自己累加的计时器，归零后 timeTxt 才会从新时限开始倒数
           this.battleUI && (this.battleUI.duration = 0, this.battleUI.timeSpt.visible = !0, this.battleUI.destFrame.visible = !0, this.battleUI.destFrame.skin = "battle/destIcon.png", this.battleUI.destFrame.anchorX = .5, this.battleUI.destFrame.anchorY = .5, this.battleUI.destFrame.x = this.__wbRally.x / this.gScene.mapWidth * 200, this.battleUI.destFrame.y = this.__wbRally.y / this.gScene.mapHeight * 200, this.battleUI.setTaskInfo("任务：" + this.taskDesc + " 0/1")),
           this.battleUI && this.battleUI.showWarning("设施已摧毁！" + this.__wbReturnLimit + " 秒内返回集合点！"),
+          this.wbShowRallyMarker(),
           this.spawnReturnWave()
+      }, s.wbShowRallyMarker = function() {
+        // 返航集合点：在实际地图上画出判定范围圈，玩家不用只看小地图猜边界
+        if (!this.__wbRally || !this.gScene || !this.gScene.upperLayer) return;
+        this.wbClearRallyMarker();
+        var sp = new Gi;
+        sp.graphics.drawCircle(0, 0, 700, null, "#ffd54a", 4);
+        sp.graphics.drawCircle(0, 0, 40, null, "#ffd54a", 3);
+        sp.x = this.__wbRally.x, sp.y = this.__wbRally.y;
+        sp.alpha = .8;
+        this.gScene.upperLayer && this.gScene.upperLayer.addChild(sp);
+        this.__wbRallyMarker = sp
+      }, s.wbClearRallyMarker = function() {
+        if (this.__wbRallyMarker) {
+          this.__wbRallyMarker.removeSelf();
+          this.__wbRallyMarker.destroy();
+          this.__wbRallyMarker = null
+        }
       }, s.spawnReturnWave = function() {
         // 返航阶段：按关卡配置在地图上刷出大量敌机（拦截返航路线）
         var a = this.__wbSpawnAfter;
@@ -12917,7 +13045,8 @@ var Laya = window.Laya = function(t) {
           // 摄像机：分屏——P1 左半屏 / P2 右半屏各自跟随；一方坠机后其半屏跟随存活者
           var cx = this.role.x, cy = this.role.y;
           this.role2 && this.p1Dead && !this.p2Dead && (cx = this.role2.x, cy = this.role2.y);
-          if (this.wbUpdateNight(), this.gScene.update(i.timer.delta), this.gScene.setViewPortCenter(cx, cy), this.battleUI.update(i.timer.delta), this.updateP2Hud(), this.updateSplitView(), this.wbUpdateFog(), this.bShoot && !this.p1Dead) {
+          if (this.wbUpdateNight(), this.gScene.update(i.timer.delta), this.gScene.setViewPortCenter(cx, cy), this.battleUI.update(i.timer.delta), this.updateP2Hud(), this.updateSplitView(), this.wbUpdateFog(),
+          this.bShoot && !this.p1Dead) {
             var t = this.role.getGun(0);
             t && (t.isChamberEmpty ? this.battleUI.showWarning("主武器没弹药啦！") : (this.__wbStillFired = !0, t.shoot()))
           }
@@ -12935,8 +13064,12 @@ var Laya = window.Laya = function(t) {
           // 返航阶段：进入集合点范围即算完成任务（用 loc 避免摄像机边缘回绕导致坐标跳变）
           if (2 == this.__wbPhase && this.__wbRally && this.role && !this.p1Dead) {
             var d = v.distance(this.role.loc, this.__wbRally);
-            if (this.battleUI && !this.bGameOver && 0 == this.__wbRallyWarn && d < 900) this.__wbRallyWarn = 1, this.battleUI.showWarning("已抵达集合点附近，保持低速盘旋！");
-            d < 400 && !this.bGameOver && this.gameOver(!0)
+            if (this.battleUI && !this.bGameOver && 0 == this.__wbRallyWarn && d < 1400) this.__wbRallyWarn = 1, this.battleUI.showWarning("已进入集合点范围，保持盘旋等待判定！");
+            // 集合点判定半径 700（与大地图圈一致）；连续在圈内 200ms 才算抵达，避免高速掠过瞬时漏判
+            if (d < 700 && !this.bGameOver) {
+              this.__wbRallyIn = (this.__wbRallyIn || 0) + i.timer.delta;
+              this.__wbRallyIn >= 200 && this.gameOver(!0)
+            } else this.__wbRallyIn = 0
           }
         }
       }, s.wbTeachNext = function(t) {
@@ -13116,7 +13249,7 @@ s.showTaskInfo = function() {
         var t = b.showWindow(Qn);
         t.init(this.missionCfg)
       }, s.onQuitClick = function() {
-        this.pause = !1, this.pauseDlg && (this.pauseDlg.visible = !1), i.timer.clear(this, this.onTimeOut), this.dispose(), b.showWindow(cr)
+        this.pause = !1, this.pauseDlg && (this.pauseDlg.visible = !1), i.timer.clear(this, this.onTimeOut), this.dispose(), y.wbBackMain()
       }, s.dispose = function() {
         y.saveData(), i.timer.clear(this, this.onIntroEnd), this.introMc && (this.introMc.removeSelf(), this.introMc = null), this.teachBar && (this.teachBar.removeSelf(), this.teachBar = null, this.teachTxt = null), this.bCutscene = !1,
         // 双人教学提示条（两侧各一条，dispose 时一并清理）
@@ -13130,7 +13263,7 @@ s.showTaskInfo = function() {
         this.p2Top && (this.p2Top.removeSelf(), this.p2Top = null),
         this.p2Map && (this.p2Map.removeSelf(), this.p2Map = null), this.loopChannel && Se.to(this.loopChannel, {
           volume: 0
-        }, 1e3), Z.playMusic("res/sound/bgMusic0.mp3"), i.stage.off("keydown", this, this.onKeyDown), i.stage.off("keyup", this, this.onKeyUp), i.timer.clear(this, this.onUpdate);
+        }, 1e3), y.wbPlayMusic("res/sound/bgMusic0.mp3", "main"), i.stage.off("keydown", this, this.onKeyDown), i.stage.off("keyup", this, this.onKeyUp), i.timer.clear(this, this.onUpdate);
         var t;
         for (var e in Qn.resArr) {
           t = Qn.resArr[e];
@@ -20502,7 +20635,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.6.0",
+        window.WB_VERSION = window.WB_VERSION || "1.9.0",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21107,7 +21240,7 @@ s.showTaskInfo = function() {
           var e = this.role.gunArr[1];
           e instanceof com.ocean.game.BombRack && (this.weapon2Btn.skin = "battle/uiBombBtn.png")
         }
-        this.miniMap.skin = t.miniMap, t.destination ? (this.destFrame.skin = "battle/destIcon.png", this.destFrame.visible = !0, this.destFrame.anchorX = .5, this.destFrame.anchorY = .5, this.destFrame.x = t.destination.x / this.scene.mapWidth * 200, this.destFrame.y = t.destination.y / this.scene.mapWidth * 200) : this.destFrame.visible = !1, this.timeSpt.visible = t.limitTime > 0 ? !0 : !1, this.dashSpt.removeChildren();
+        this.miniMap.skin = t.miniMap, t.destination ? (this.destFrame.skin = "battle/destIcon.png", this.destFrame.visible = !0, this.destFrame.anchorX = .5, this.destFrame.anchorY = .5, this.destFrame.x = t.destination.x / this.scene.mapWidth * 200, this.destFrame.y = t.destination.y / this.scene.mapHeight * 200) : this.destFrame.visible = !1, this.timeSpt.visible = t.limitTime > 0 ? !0 : !1, this.dashSpt.removeChildren();
         for (var i = 1 == this.role.gunArr.length ? -48 : -103, s = 0; s < this.role.gunArr.length; s++) {
           e = this.role.gunArr[s];
           var n = new Xn(e, s);
@@ -21125,7 +21258,7 @@ s.showTaskInfo = function() {
                 s = this.scene.vpRect.height / this.scene.mapHeight * 200;
               this.vpFrame.graphics.drawRect(200 * t, 200 * e, i, s, null, "#ffffff")
             }
-          this.destFrame.visible && (this.destFrame.x = this.mission.destination.x / this.scene.mapWidth * 200, this.destFrame.y = this.mission.destination.y / this.scene.mapWidth * 200)
+          this.destFrame.visible && (this.destFrame.x = this.mission.destination.x / this.scene.mapWidth * 200, this.destFrame.y = this.mission.destination.y / this.scene.mapHeight * 200)
         }
       }, s.update = function(t) {
         if (this.wheelImg.rotation = g.rad2deg(this.role.rotation), this.aimVec) {
@@ -21165,7 +21298,7 @@ s.showTaskInfo = function() {
           o = this.scene.objArr[l];
           if (near && o != this.role && o != near) continue;
           var c = o.bEnemy ? "#ff0000" : "#00ff00";
-          o == this.role ? c = "#FFFF00" : o.id == this.taskObjID && (c = "#FFBBBB");
+          o == this.role ? c = "#FFFF00" : (o.id == this.taskObjID || this.__wbFacIds && this.__wbFacIds[o.id] || ("," + String(this.taskObjID || "") + ",").indexOf("," + o.id + ",") >= 0) && (c = "#FFBBBB");
           var u = o.x % this.scene.mapWidth / this.scene.mapWidth * 200,
             _ = o.y % this.scene.mapHeight / this.scene.mapHeight * 200;
           this.objSpt.graphics.drawCircle(u, _, 2, c)
@@ -21423,7 +21556,7 @@ s.showTaskInfo = function() {
         if (n2 > 0 && (Number(y.storage.silver) || 0) < n2) return b.showMessage("银币不够"), void 0;
         n2 > 0 && (y.storage.silver -= n2), t.upgrade[s] = i2 + 1, y.saveData();
         $n.instance && $n.instance.refreshUpgrade && $n.instance.refreshUpgrade();
-        y.dispatcher.event("RefreshUpgradeInfo"), b.showMessage("升级成功"), _close()
+        y.dispatcher.event("RefreshUpgradeInfo"), y.wbSfx("remake"), b.showMessage("升级成功"), _close()
       };
       if (r) B.visible = !1, U.label = "关 闭", U.pos(205, 316), v.pos(238, 96), g.pos(238, 204);
       else B.on("click", null, _confirm);
@@ -21859,7 +21992,7 @@ s.showTaskInfo = function() {
       return s.onResize = function() {
         this.bkBox.scaleX = i.stage.width / 1334, this.showMc.x = i.stage.width / 2, this.y = (i.stage.height - 750) / 2
       }, s.onBackBtnDown = function() {
-        b.showWindow(cr)
+        y.wbBackMain()
       }, s.onTabBtnChange = function(t) {
         this.lastBtn.selected = !1, this.lastBtn = t.currentTarget, this.lastBtn.selected = !0, this.ani1.visible = this.ani2.visible = this.ani3.visible = this.ani4.visible = !1, this.lastBtn == this.tabBtn1 ? this.showMc.skin = "res/helpMc0001.png" : this.lastBtn == this.tabBtn2 ? this.showMc.skin = "res/helpMc0002.png" : this.lastBtn == this.tabBtn3 && (this.showMc.skin = "res/helpMc0003.png", this.ani1.visible = this.ani2.visible = this.ani3.visible = this.ani4.visible = !0, this.bLoaded || (this.bLoaded = !0, this.ani1.loadAtlas("res/atlas/maneuver1.json"), this.ani2.loadAtlas("res/atlas/maneuver3.json"), this.ani3.loadAtlas("res/atlas/maneuver2.json"), this.ani4.loadAtlas("res/atlas/maneuver4.json")))
       }, e
@@ -22047,20 +22180,20 @@ s.showTaskInfo = function() {
         if (window.__wbChapterDragging) return;
         if (0 == this._dataSource.state) this._dataSource.wnd.event("select", this._dataSource);
         else if (1 == this._dataSource.state) e = "是否花费 " + this._dataSource.money + "银币，开启该章节", i = new ur(e), b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
-          y.storage.silver < t._dataSource.money ? b.showMessage("银币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.storage.missionCfg[t._dataSource.index].state = 0, y.storage.silver -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
+          y.storage.silver < t._dataSource.money ? b.showMessage("银币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.wbSetChapterState(t._dataSource, 0), y.storage.silver -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
         });
         else if (2 == this._dataSource.state) {
           var e = "是否花费 " + this._dataSource.money + "金币，开启该章节",
             i = new ur(e);
           b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
-            y.storage.gold < t._dataSource.money ? b.showMessage("金币不足") : (t._dataSource.state = 0, y.storage.missionCfg[t._dataSource.index].state = 0, y.storage.gold -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
+            y.storage.gold < t._dataSource.money ? b.showMessage("金币不足") : (t._dataSource.state = 0, y.wbSetChapterState(t._dataSource, 0), y.storage.gold -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
           })
         } else if (3 == this._dataSource.state) {
           // state 3：银币 + 金币同时支付（第六章《帝国苍穹》49000 银 + 120 金）
           var e3 = "是否花费 " + this._dataSource.money + "银币 和 " + (this._dataSource.money2 || 0) + "金币，开启该章节",
             i3 = new ur(e3);
           b.popUpDialog(i3), i3.confirmHandle = _.create(this, function() {
-            y.storage.silver < t._dataSource.money || y.storage.gold < (t._dataSource.money2 || 0) ? b.showMessage("银币或金币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.storage.missionCfg[t._dataSource.index].state = 0, y.storage.silver -= t._dataSource.money, y.storage.gold -= t._dataSource.money2 || 0, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
+            y.storage.silver < t._dataSource.money || y.storage.gold < (t._dataSource.money2 || 0) ? b.showMessage("银币或金币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.wbSetChapterState(t._dataSource, 0), y.storage.silver -= t._dataSource.money, y.storage.gold -= t._dataSource.money2 || 0, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
           })
         }
       }, r(0, s, "dataSource", t.prototype._$get_dataSource, function(t) {
@@ -22114,8 +22247,17 @@ s.showTaskInfo = function() {
         // 章节 index 保留原值（美&德 0~9），getGateId / missionCfg[index] / 老存档进度完全不变
         this.__wbCampaign = "us";
         this.__wbJPChapters = [];
-        for (var jpc = 0; 8 > jpc; jpc++)
-          this.__wbJPChapters.push(new l("第" + window.wbCNNum(jpc + 1) + "章：情报未解锁", jpc + 1, 0, 0, !1, !1, this, !0));
+        // 赤日沉旗：第一章《烽烟初起》12 关开放（id 133~144），其余章节保持「情报未解锁」占位
+        this.wbJPChapterNames = ["烽烟初起", "舰队东来", "怒海争锋", "孤岛鏖战", "长空拉锯", "铁翼压境", "落日反击", "旭日西沉"];
+        this.wbJPChapterPrices = [0, 12000, 28000, 52000, 98000, 49000, 240, 550];
+        this.wbJPChapterGold = [0, 0, 0, 0, 0, 120, 240, 550];
+        for (var jpc = 0; 8 > jpc; jpc++) {
+          var jph = 0 === jpc,
+            jch = new l("第" + window.wbCNNum(jpc + 1) + "章：" + (jph ? this.wbJPChapterNames[jpc] : "情报未解锁"), jpc + 1,
+              jph ? 0 : this.wbJPChapterPrices[jpc], (y.wbJPProgress()[jpc + 1] || {}).state || 0, !1, !1, this, !jph);
+          jch.money2 = jph ? 0 : this.wbJPChapterGold[jpc], jch.wbWarzone = "jp", jch.wbPlaceholder = !jph;
+          this.__wbJPChapters.push(jch)
+        }
         this.wbInitCampaignTabs();
         var wbVisibleChapters = this.wbCampaignChapters();
 
@@ -22292,20 +22434,20 @@ s.showTaskInfo = function() {
         if (null != e)
           if (0 == e.state) this.setSelectChapter(e);
           else if (1 == e.state) i = "是否花费 " + e.money + "银币，开启该章节", s = new ur(i), b.popUpDialog(s), s.confirmHandle = _.create(this, function() {
-          y.storage.silver < e.money ? b.showMessage("银币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.storage.missionCfg[e.index].state = 0, y.storage.silver -= e.money, y.saveData())
+          y.storage.silver < e.money ? b.showMessage("银币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.wbSetChapterState(e, 0), y.storage.silver -= e.money, y.saveData())
         });
         else if (2 == e.state) {
           var i = "是否花费 " + e.money + "金币，开启该章节",
             s = new ur(i);
           b.popUpDialog(s), s.confirmHandle = _.create(this, function() {
-            y.storage.gold < e.money ? b.showMessage("金币不足") : (e.state = 0, t.setSelectChapter(e), y.storage.missionCfg[e.index].state = 0, y.storage.gold -= e.money, y.saveData())
+            y.storage.gold < e.money ? b.showMessage("金币不足") : (e.state = 0, t.setSelectChapter(e), y.wbSetChapterState(e, 0), y.storage.gold -= e.money, y.saveData())
           })
         } else if (3 == e.state) {
           // state 3：银币 + 金币同时支付（第六章《帝国苍穹》49000 银 + 120 金）
           var i3 = "是否花费 " + e.money + "银币 和 " + (e.money2 || 0) + "金币，开启该章节",
             s3 = new ur(i3);
           b.popUpDialog(s3), s3.confirmHandle = _.create(this, function() {
-            y.storage.silver < e.money || y.storage.gold < (e.money2 || 0) ? b.showMessage("银币或金币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.storage.missionCfg[e.index].state = 0, y.storage.silver -= e.money, y.storage.gold -= e.money2 || 0, y.saveData())
+            y.storage.silver < e.money || y.storage.gold < (e.money2 || 0) ? b.showMessage("银币或金币不足") : (e.state = 0, e.selected = !0, t.setSelectChapter(e), y.wbSetChapterState(e, 0), y.storage.silver -= e.money, y.storage.gold -= e.money2 || 0, y.saveData())
           })
         }
       },       s.refresh = function() {
@@ -22323,7 +22465,7 @@ s.showTaskInfo = function() {
         this.chapterList.refresh && this.chapterList.refresh();
         this.wbChUpdateBar && this.wbChUpdateBar()
       }, s.setSelectChapter = function(t) {
-        e.chapterIndex = t.index, null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
+        e.chapterIndex = t.index, e.wbWarzone = t.wbWarzone || "us", null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
         // 英&日战区占位章节：只展示章节名，关卡网格全隐藏，右侧给「暂未更新」提示，不读任何关卡配置
         if (t.wbPlaceholder) {
           for (var ph = 0; ph < this.itemArr.length; ph++) this.itemArr[ph].visible = !1;
@@ -22340,8 +22482,9 @@ s.showTaskInfo = function() {
           return
         }
         this.wbIntelTxt && (this.wbIntelTxt.visible = !1);
+        var wbProg = "jp" === e.wbWarzone ? y.wbJPProgress() : y.storage.missionCfg;
         var o = 0 === e.chapterIndex && y.storage.missionCfg[9] && y.storage.missionCfg[9].curGate >= 12;
-        for (var i = y.storage.missionCfg[e.chapterIndex], s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
+        for (var i = wbProg[e.chapterIndex] || { curGate: 1 }, s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
           var r = this.itemArr[n];
           // 第零章：gate1（教学）免费；gate2/gate3（阅兵关）需通关第9章第12关；超出本章关数的按钮隐藏
           if (0 === e.chapterIndex && n >= 1 && n <= 2 && n < s) r.visible = !0, r.lock = o ? !1 : !0;
@@ -22371,7 +22514,7 @@ s.showTaskInfo = function() {
           }
         }
       }, s.onBackBtnClick = function() {
-        b.showWindow(cr)
+        y.wbBackMain()
       }, s.onMouseClick = function() {
         this.startBtn.visible = !1
       }, s.onItemOver = function(t) {
@@ -22389,6 +22532,8 @@ s.showTaskInfo = function() {
         return 0 >= t ? 8 : 12
       }, e.getGateId = function(t, e) {
         if (0 >= t) return 1 === e ? 0 : 2 === e ? 122 : 3 === e ? 123 : 4 === e ? 124 : 5 === e ? 125 : 6 === e ? 126 : 7 === e ? 127 : 8 === e ? 128 : 0;
+        // 赤日沉旗：第一章 id 133~144
+        if ("jp" === this.wbWarzone) return 12 * (t + 10) + e;
         return 12 * (t - 1) + e
       }, e
     }(Rn),
@@ -22738,7 +22883,7 @@ s.showTaskInfo = function() {
           Mi.clearTextureRes(this.showMc.skin), this.showMc.skin = "res/diagram/" + t.src + ".png", this.refresh()
         }
       }, s.onBackBtnClick = function() {
-        b.showWindow(cr)
+        y.wbBackMain()
       }, s.onLoadComplete = function() {
         this.circleMc.visible = !1
       }, e
@@ -22801,14 +22946,14 @@ s.showTaskInfo = function() {
           this.cfgObj.state = 2;
           var t;
           for (var e in this.nextItem) t = this.nextItem[e], t.cfgObj.state = 1;
-          y.storage.honour -= this.cfgXML.needExp, y.saveData(), y.dispatcher.event("ResearchChange"), y.wbAchEval()
+          y.storage.honour -= this.cfgXML.needExp, y.saveData(), y.dispatcher.event("ResearchChange"), y.wbAchEval(), y.wbSfx("dev")
         }
       }, i.onBuyConfirm = function() {
         return y.garageSurplus < 1 ? (b.showMessage("没有空余机库，请先购置机库！"), void 0) : y.storage.silver < this.cfgXML.price ? (b.showMessage("银币不够"), void 0) : (this.cfgObj.state = 4, y.storage.garageList.push({
           id: this.cfgXML.id,
           bDouble: !0,
           upgrade: [0, 0, 0, 0]
-        }), y.storage.silver -= this.cfgXML.price, y.storage.totalCost += 10, y.saveData(), $n.instance.reset(), $n.instance.event("change"), y.dispatcher.event("ResearchChange"), y.wbAchEval(), void 0)
+        }), y.storage.silver -= this.cfgXML.price, y.storage.totalCost += 10, y.saveData(), $n.instance.reset(), $n.instance.event("change"), y.dispatcher.event("ResearchChange"), y.wbAchEval(), y.wbSfx("buy"), void 0)
       }, i.onBuyConfirm2 = function() {
         if (y.garageSurplus < 1) return b.showMessage("没有空余机库了，请先购置机库！"), void 0;
         var t = this.cfgXML.price / 100;
@@ -22816,7 +22961,7 @@ s.showTaskInfo = function() {
           id: this.cfgXML.id,
           bDouble: !0,
           upgrade: [0, 0, 0, 0]
-        }), y.storage.gold -= t, y.storage.totalCost += 10, y.saveData(), $n.instance.reset(), $n.instance.event("change"), y.dispatcher.event("ResearchChange"), y.wbAchEval())
+        }), y.storage.gold -= t, y.storage.totalCost += 10, y.saveData(), $n.instance.reset(), $n.instance.event("change"), y.dispatcher.event("ResearchChange"), y.wbAchEval(), y.wbSfx("buy"))
       }, e
     }(Bn),
     or = function(t) {
@@ -22830,7 +22975,7 @@ s.showTaskInfo = function() {
         var t = (i.stage.width - 1334) / 2;
         this.content.x = t, this.leftBar.width = t + 330, this.rightBar.width = t + 330
       }, s.onBackBtnClick = function() {
-        b.showWindow(cr)
+        y.wbBackMain()
       }, s.buildTestItems = function() {
         this.testItemArr = [];
         for (var t = y.storage.__wb_testTree, e = 0; e < t.length; e++) {
@@ -22891,7 +23036,7 @@ s.showTaskInfo = function() {
         // 版本号贴在开场内容正下方（content pivotY=100 -> 底边 = y-100+280 = y+180，再留 12px）
         this.versionTxt && this.versionTxt.pos(i.stage.width / 2 - 667, this.content.y + 192)
       }, s.onResourceLoaded = function() {
-        y.init(), b.init(), this.startGame(), Z.playMusic("res/sound/bgMusic0.mp3")
+        y.init(), b.init(), y.wbAudioApply(), this.startGame(), y.wbPlayMusic("res/sound/bgMusic0.mp3", "main")
       }, s.startGame = function() {
         this.bReady && (this.removeSelf(), b.showWindow(cr)), this.bReady = !0
       }, e
@@ -22930,6 +23075,12 @@ s.showTaskInfo = function() {
         this.cacheBtn.anchorX = this.cacheBtn.anchorY = 0, this.cacheBtn.labelSize = 20, this.cacheBtn.labelFont = "SimHei",
         this.cacheBtn.labelColors = "#ffffff,#ffffff,#ffffff,#888888", this.cacheBtn.size(hb0.width, hb0.height),
         this.cacheBtn.pos(hbLeft0, 300 - hb0.height / 2), this.cacheBtn.on("click", this, this.wbShowCachePanel), this.addChild(this.cacheBtn),
+        // 设置按钮（v1.9.0）：排在「资源缓存」与「更新日志」之间；序列码/作弊/音效选项都收进这里
+        this.settingsBtn = new hn("main/btn2Skin.png", "设 置"),
+          this.settingsBtn.anchorX = this.settingsBtn.anchorY = 0, this.settingsBtn.labelSize = 20, this.settingsBtn.labelFont = "SimHei",
+          this.settingsBtn.labelColors = "#ffffff,#ffffff,#ffffff,#888888", this.settingsBtn.size(hb0.width, hb0.height),
+          this.settingsBtn.pos(hbLeft0, (300 - hb0.height / 2 + this.changelogBtn.y) / 2),
+          this.settingsBtn.on("click", this, this.showSettings), this.addChild(this.settingsBtn),
         // 帮助说明三张线稿预加载（v1.5.0）：避免第一次点「帮助说明」时短暂空白
         i.loader.load(["res/helpMc0001.png", "res/helpMc0002.png", "res/helpMc0003.png"]),
         // 版本变化检查：首次进入主界面自动弹一次更新日志
@@ -23048,6 +23199,97 @@ s.showTaskInfo = function() {
       }, s.wbCloseCachePanel = function() {
         var p = this.__wbCachePanel;
         p && (p.mask.removeSelf(), p.box.removeSelf()), this.__wbCachePanel = null
+      }, s.showSettings = function() {
+        // 设置面板：三项音效各自开关/音量（均为 ScaleButton 按钮）+ 序列码验证 + 作弊选项
+        if (this.settingsPanel) return;
+        var self = this, W = 560, H = 620, sw = i.stage.width, sh = i.stage.height;
+        var mask = new Gi;
+        mask.graphics.drawRect(0, 0, sw, sh, "#000000"), mask.alpha = .68, mask.mouseEnabled = !0, mask.on("click", this, this.closeSettings), i.stage.addChild(mask);
+        var box = new Gi;
+        box.size(W, H), box.pos((sw - W) / 2, (sh - H) / 2), box.mouseEnabled = !0,
+          box.graphics.drawRect(0, 0, W, H, "#0e2436f8", "#e8c56a", 3),
+          box.graphics.drawRect(8, 8, W - 16, H - 16, "#132a42"), box.repaint(), i.stage.addChild(box);
+        this.settingsPanel = { mask: mask, box: box };
+        var tx = function(str, fs, color, x, y, w, align, bold) {
+          var t = new us;
+          return t.text = str, t.font = "SimHei", t.fontSize = fs, t.color = color, t.bold = !!bold,
+            t.x = x, t.y = y, t.width = w, t.height = fs + 10, t.align = align || "left", box.addChild(t), t
+        };
+        tx("设 置", 26, "#ffe9a8", 0, 16, W, "center", !0),
+          box.graphics.drawLine(30, 56, W - 30, 56, "#8f7433", 1), box.repaint();
+        tx("音效与功能入口", 14, "#7f9cb2", 0, 62, W, "center");
+        var syncs = this.__wbSettingsSync = [], regs = [];
+        var mkBtn = function(lab, x, y, w, h, cb, fs) {
+          var b = new hn("main/btn2Skin.png", lab);
+          b.size(w, h), b.anchorX = b.anchorY = 0, b.labelSize = fs || 16, b.labelFont = "SimHei",
+            b.labelColors = "#ffffff,#ffffff,#ffffff,#888888", b.x = x, b.y = y, box.addChild(b);
+          b.on("click", self, function() { self.wbPanelFire(cb) });
+          regs.push({ x: box.x + x, y: box.y + y, w: w, h: h, cb: cb, tag: "settings" });
+          return b
+        };
+        var defs = [
+          ["main", "主界面音乐", "主界面与开场 BGM"],
+          ["voice", "语音", "开场 / 结算 / 购买等语音播报"],
+          ["battle", "局内音乐", "战斗中的 BGM"]
+        ];
+        for (var ri = 0; ri < defs.length; ri++) (function(def, idx) {
+          var key = def[0], ry = 90 + idx * 90, row = new Gi;
+          row.size(W - 60, 84), row.pos(30, ry), row.mouseEnabled = !0, box.addChild(row);
+          var rg = row.graphics;
+          var l1 = new us;
+          l1.font = "SimHei", l1.fontSize = 17, l1.bold = !0, l1.text = def[1], l1.x = 14, l1.y = 7, row.addChild(l1);
+          var d1 = new us;
+          d1.font = "SimHei", d1.fontSize = 12, d1.color = "#7f9cb2", d1.text = def[2], d1.x = 14, d1.y = 32, row.addChild(d1);
+          var tbtn = new hn("main/btn2Skin.png", "开");
+          tbtn.size(82, 38), tbtn.anchorX = tbtn.anchorY = 0, tbtn.labelSize = 17, tbtn.labelFont = "SimHei",
+            tbtn.labelColors = "#ffffff,#ffffff,#ffffff,#888888", tbtn.x = 196, tbtn.y = 8, row.addChild(tbtn);
+          var cbToggle = function() { self.wbAudioToggle(key) };
+          tbtn.on("click", self, function() { self.wbPanelFire(cbToggle) });
+          regs.push({ x: box.x + row.x + tbtn.x, y: box.y + row.y + tbtn.y, w: 82, h: 38, cb: cbToggle, tag: "settings" });
+          var mkStep = function(lab, x, delta) {
+            var b = new hn("main/btn2Skin.png", lab);
+            b.size(44, 38), b.anchorX = b.anchorY = 0, b.labelSize = 18, b.labelFont = "SimHei",
+              b.labelColors = "#ffffff,#ffffff,#ffffff,#888888", b.x = x, b.y = 8, row.addChild(b);
+            var cb = function() { self.wbAudioVolumeStep(key, delta) };
+            b.on("click", self, function() { self.wbPanelFire(cb) });
+            regs.push({ x: box.x + row.x + b.x, y: box.y + row.y + b.y, w: 44, h: 38, cb: cb, tag: "settings" })
+          };
+          mkStep("－", 286, -.1), mkStep("＋", 452, .1);
+          var barBg = new Gi;
+          barBg.graphics.drawRect(0, 0, 118, 16, "#22384a"), barBg.pos(336, 19), row.addChild(barBg);
+          var bar = new Gi;
+          bar.pos(336, 19), row.addChild(bar);
+          var vtxt = new us;
+          vtxt.font = "SimHei", vtxt.fontSize = 15, vtxt.bold = !0, vtxt.align = "center", vtxt.width = 76, vtxt.x = 333, vtxt.y = 50, row.addChild(vtxt);
+          var sync = function() {
+            var a = y.wbAudioGet(), on = a[key], v = a[key + "Vol"];
+            rg.clear(), rg.drawRect(0, 0, W - 60, 84, on ? "#16324a" : "#0c1a26", on ? "#e8c56a" : "#24384a", on ? 2 : 1), row.repaint();
+            l1.color = on ? "#ffd75e" : "#8fb0c8", tbtn.label = on ? "开" : "关",
+              tbtn.labelColors = on ? "#ffffff,#ffffff,#ffffff,#888888" : "#8fb0c8,#8fb0c8,#8fb0c8,#5d7485";
+            bar.graphics.clear(), bar.graphics.drawRect(0, 0, Math.round(118 * v), 16, on ? "#e8c56a" : "#6d8ba3"), bar.repaint();
+            vtxt.text = Math.round(v * 100) + "%", vtxt.color = on ? "#ffe9a8" : "#6d8ba3"
+          };
+          syncs.push(sync), sync()
+        })(defs[ri], ri);
+        mkBtn("序列码验证", 40, 380, 220, 50, this.onSerialCodeClick),
+          mkBtn("作弊选项", 300, 380, 220, 50, function() { self.showCheatMenu(!0) });
+        mkBtn("返 回", (W - 180) / 2, 452, 180, 46, this.closeSettings);
+        syncs.forEach(function(f) { f() });
+        for (var ii = 0; ii < regs.length; ii++) (this.__wbPanelBtns || (this.__wbPanelBtns = [])).push(regs[ii]);
+        this.wbBindPanelPick()
+      }, s.wbAudioToggle = function(key) {
+        y.wbAudioSet(key, !y.wbAudioOn(key));
+        this.__wbSettingsSync && this.__wbSettingsSync.forEach(function(f) { f() })
+      }, s.wbAudioVolumeStep = function(key, delta) {
+        y.wbAudioSetVolume(key, y.wbAudioGet()[key + "Vol"] + delta);
+        this.__wbSettingsSync && this.__wbSettingsSync.forEach(function(f) { f() })
+      }, s.closeSettings = function() {
+        var p = this.settingsPanel;
+        p && (p.mask.removeSelf(), p.box.removeSelf()),
+          this.settingsPanel = null, this.__wbSettingsSync = null;
+        var arr = [];
+        if (this.__wbPanelBtns) for (var i = 0; i < this.__wbPanelBtns.length; i++) "settings" != this.__wbPanelBtns[i].tag && arr.push(this.__wbPanelBtns[i]);
+        this.__wbPanelBtns = arr
       }, s.showChangelog = function() {
         // 更新日志面板：主界面左侧「更新日志」按钮打开，滚轮翻页（2026-11-29）
         if (this.changelogPanel) return;
@@ -23065,7 +23307,10 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
-          "v1.6.0\n　· 新增飞行员精通技能：通关怒海坚城 1-12 后解锁，在飞行员档案中查看\n　· 熟练驾驶 / 不死鸟重生 / 干扰弹 / 损管训练 / 冷却复位 / 抗震结构 / 备弹冗余\n　· 前三级银币、后两级金币；技能可随时回退，返还 75% 已消耗资源\n　· 精通技能面板改为双列卡片布局，提示信息始终置顶",
+          "v1.9.0\n　· 赤日沉旗第一章开放测试，共 12 关，进度独立；欢迎反馈关卡难度与体验\n　· 补充语音播报：研发、购买、出售、技能、改造、结算等\n　· 新增设置面板，可分别调整主界面音乐、语音与局内音乐",
+          "v1.8.0\n　· 赤日沉旗第一章关卡内容完成；英日轰炸机与攻击机补齐自卫炮塔\n　· 修正任务目标标注、集合点判定与部分关卡敌机重叠问题",
+          "v1.7.0\n　· 驾驶员精通技能：回退返还 75%，面板改为双列卡片，提示信息置顶",
+          "v1.6.0\n　· 增加驾驶员精通技能，通关指定关卡后在飞行员档案中解锁",
           "v1.5.1\n　· 修复了部分存档码无法验证的问题\n　· 修复了关卡结束后概率卡死的问题\n　· 修复了英系、日系战机的部分研发节点\n　· 优化了界面排布",
           "v1.5.0  新增资源缓存，可提前下载关卡资源；版本更新后首次进入主界面自动打开更新日志；修复帮助说明图片不显示的问题。",
           "v1.4.1  平衡性调整。",
@@ -23109,7 +23354,7 @@ s.showTaskInfo = function() {
               break
             }
           y.wbSetPlaneState(t.curXML, 2);
-          y.storage.silver += sell, $n.instance.removeCurItem(), y.saveData(), 0 == e.length && (t.sellBtn.visible = !1, t.showMc.skin = "", t.nameTxt.text = "", t.typeTxt.text = "", t.lvlTxt.text = "", t.propTxt.text = "", t.valueTxt.text = "")
+          y.storage.silver += sell, $n.instance.removeCurItem(), y.saveData(), 0 == e.length && (t.sellBtn.visible = !1, t.showMc.skin = "", t.nameTxt.text = "", t.typeTxt.text = "", t.lvlTxt.text = "", t.propTxt.text = "", t.valueTxt.text = ""), y.wbSfx("sell")
         })
       }, s.decideAdsState = function() {
         var t = this;
@@ -23122,10 +23367,10 @@ s.showTaskInfo = function() {
           t.bClick = !1
         }), Z.setMusicVolume(0), _e.window.h5api.playAd(function(t) {
           if (10001 === t.code) {
-            Z.setMusicVolume(1), y.storage.silver += 3e3, y.storage.gold += 20, y.storage.totalCost += 2, y.saveData();
+            y.wbAudioApply(), y.storage.silver += 3e3, y.storage.gold += 20, y.storage.totalCost += 2, y.saveData();
             var e = new ur("你完整地观看了广告\n  获得20金币，3000银币", !0);
             e.okBtn.label = "知道了", b.popUpDialog(e)
-          } else 1e4 === t.code || (Z.setMusicVolume(1), b.showMessage("广告异常，没有播放奖励"))
+          } else 1e4 === t.code || (y.wbAudioApply(), b.showMessage("广告异常，没有播放奖励"))
         }), this.decideAdsState())
       }, s.onShareClick = function() {
         var t = 999999999,
@@ -23142,12 +23387,14 @@ s.showTaskInfo = function() {
       }, s.onChapterClick = function() {
         var t = y.storage;
         if (t.__wb_chapterOn) {
-          t.missionCfg = t.__wb_chapterBak, t.__wb_chapterOn = !1, this.chapterBtn.label = "章节全解"
+          t.missionCfg = t.__wb_chapterBak, t.__wb_jpProgBak && (t.__wbJPProgress = t.__wb_jpProgBak), t.__wb_chapterOn = !1, this.chapterBtn.label = "章节全解"
         } else {
           t.__wb_chapterBak = JSON.parse(JSON.stringify(t.missionCfg));
+          t.__wb_jpProgBak = JSON.parse(JSON.stringify(y.wbJPProgress()));
           for (var i = 0; i < t.missionCfg.length; i++) {
             t.missionCfg[i].state = 0, t.missionCfg[i].curGate = 12
           }
+          y.wbJPProgress().forEach(function(it) { it.state = 0, it.curGate = 12 });
           t.__wb_chapterOn = !0, this.chapterBtn.label = "恢复章节"
         }
         y.saveData();
@@ -23155,7 +23402,8 @@ s.showTaskInfo = function() {
         if (mi && mi.chapterList) {
           for (var s = 0; s < mi.chapterList.array.length; s++) {
             var item = mi.chapterList.array[s];
-            item.state = t.missionCfg[item.index].state
+            var wbP = "jp" === item.wbWarzone ? y.wbJPProgress() : t.missionCfg;
+            item.state = (wbP[item.index] || {}).state || 0
           }
           mi.refresh()
         }
@@ -23209,6 +23457,8 @@ s.showTaskInfo = function() {
             fly: (t.flyTime || [0, 0, 0, 0]).slice(0, 4),
             // 作弊标记：用过作弊的存档永久关闭成就（导出/导入后同样保持）
             cheat: t.__wbCheat ? 1 : 0,
+            // 音效设置：三项开关 + 三项音量（v1.9.0 老 8 段码仍可导入）；老存档码没有 snd 时保持默认
+            snd: (function() { var a = y.wbAudioGet(); return [a.main ? 1 : 0, a.voice ? 1 : 0, a.battle ? 1 : 0, a.mainVol, a.voiceVol, a.battleVol] })(),
             // 飞行员精通技能（v1.6.0）：解锁标记 + 各技能等级
             skill: t.__wbSkillUnlock ? 1 : 0,
             skillFrom: t.__wbSkillUnlockFrom || "",
@@ -23219,6 +23469,8 @@ s.showTaskInfo = function() {
             uk: [],
             jp: [],
             mission: [],
+            // 赤日沉旗独立进度：老存档码没有 jpm 时保持默认
+            jpm: [],
             // 成就：只存已达成 id 列表（未达成的不写，存档体积更小）。注意 makeSaveStr 里 t 是 storage，模块本身用 y
             ach: y.wbAchIds()
           },
@@ -23233,6 +23485,8 @@ s.showTaskInfo = function() {
         for (i = 0; i < t.britainTree.length; i++) e.uk.push([t.britainTree[i].id, t.britainTree[i].state]);
         for (i = 0; i < t.japanTree.length; i++) e.jp.push([t.japanTree[i].id, t.japanTree[i].state]);
         for (i = 0; i < t.missionCfg.length; i++) e.mission.push([t.missionCfg[i].state, t.missionCfg[i].curGate]);
+        var jpp = y.wbJPProgress();
+        for (i = 0; i < jpp.length; i++) e.jpm.push([jpp[i].state, jpp[i].curGate]);
         var n = this.__b64enc(JSON.stringify(e)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         return "DF1." + n + "." + this.saveChk(n)
       }, s.decodeSave = function(t) {
@@ -23245,6 +23499,8 @@ s.showTaskInfo = function() {
           if (!m) return null;
           var body = m[1], chk = m[2] || "",
             i = body.replace(/-/g, "+").replace(/_/g, "/");
+          // 粘贴被截断时 base64 可能只剩 1 个残缺字符（补不成合法 4 组），丢弃后再解码并走 JSON 抢救
+          if (i.length % 4 === 1) i = i.slice(0, -1);
           while (i.length % 4) i += "=";
           var txt = null;
           try { txt = this.__b64dec(i) } catch (e) { txt = null }
@@ -23318,7 +23574,33 @@ s.showTaskInfo = function() {
           e.__wbSkills[wsid] = t.sk && parseInt(t.sk[wsid], 10) > 0 ? parseInt(t.sk[wsid], 10) : 0
         }
         y.wbSkillClampAll();
+        // 音效设置：老存档码无 snd -> 保持当前默认，不串档
+        if (t.snd && t.snd.length) {
+          var wa2 = y.wbAudioDefaults(), sn = t.snd;
+          wa2.main = !!sn[0], wa2.voice = !!sn[1], wa2.battle = !!sn[2];
+          var wclamp = function(v) { var n = parseFloat(v); return isNaN(n) ? 1 : Math.max(0, Math.min(1, n)) };
+          if (sn.length <= 4) {
+            // 最早格式：[main,voice,battle,全局音量]
+            var wv0 = parseFloat(sn[3]);
+            if (!isNaN(wv0)) { wv0 = Math.max(0, Math.min(1, wv0)); wa2.mainVol = wa2.voiceVol = wa2.battleVol = wv0 }
+          } else if (sn.length >= 8) {
+            // v1.9.0 老八段：[main,voice,battle,sfx,mainVol,voiceVol,battleVol,sfxVol]；界面音效即语音，合并
+            if (!sn[3]) wa2.voice = false;
+            wa2.mainVol = wclamp(sn[4]), wa2.voiceVol = wclamp(sn[5]), wa2.battleVol = wclamp(sn[6]);
+            var wsv = parseFloat(sn[7]), wvv = parseFloat(sn[5]);
+            if (!isNaN(wsv) && (isNaN(wvv) || Math.abs(wvv - 1) < 1e-6)) wa2.voiceVol = wclamp(wsv)
+          } else {
+            // 新格式六段：[main,voice,battle,mainVol,voiceVol,battleVol]
+            wa2.mainVol = wclamp(sn[3]), wa2.voiceVol = wclamp(sn[4]), wa2.battleVol = wclamp(sn[5])
+          }
+          e.__wbAudio = wa2, y.wbAudioApply();
+        }
         for (i = 0; i < e.missionCfg.length && i < t.mission.length; i++) e.missionCfg[i].state = t.mission[i][0], e.missionCfg[i].curGate = t.mission[i][1];
+        // 赤日沉旗进度：老存档码没有 jpm 时保持新档默认，不串档
+        if (t.jpm && t.jpm.length) {
+          var jpProg = y.wbJPProgress();
+          for (i = 0; i < jpProg.length && i < t.jpm.length; i++) jpProg[i].state = t.jpm[i][0], jpProg[i].curGate = t.jpm[i][1]
+        }
         // 成就：老档没有 ach 字段时按当前进度重算一次（导入的存档也算数）
         // 导入的存档带着作弊标记 -> 成就永久关闭；否则按当前进度重算一次
         var wa = {};
@@ -23608,22 +23890,24 @@ s.showTaskInfo = function() {
         // ===== 作弊选项（二级菜单）=====
         // 章节全解 / 货币增加 / 血量锁定 三项搬进这里，默认全关。
         // 未作弊的存档第一次开启任意一项时先弹原生窗确认，确认后成就永久关闭。
-        s.showCheatMenu = function() {
+        s.showCheatMenu = function(wbFromSettings) {
           if (this.cheatPanel) return;
           this.closeSkillPanel();
+          var fromSet = !!wbFromSettings || !!this.settingsPanel;
           var t = y.storage,
             W = 460,
             // 5 行放不下 -> 面板加高 + 行区视口只显示 4 行，滚轮/拖拽滚动（2026-09-29 新增两项作弊）
             H = 480,
             VH = 272,
-            // 以档案面板为参照居中（挂在其内部）
-            R = this.wbPilotRect || {
+            // 从档案打开时挂档案框内；从设置打开时以舞台为参照居中
+            R = fromSet ? { x: 0, y: 0, W: i.stage.width, H: i.stage.height, left: i.stage.width } : (this.wbPilotRect || {
               x: (i.stage.width - 980) / 2,
               y: (i.stage.height - 600) / 2,
               W: 980,
               H: 600,
               left: 660
-            },
+            }),
+            hostRect = this.__wbCheatHostRect = R,
             x = (R.left - W) / 2,
             y0 = (R.H - H) / 2,
             sp = new Gi;
@@ -23678,13 +23962,11 @@ s.showTaskInfo = function() {
                 // 开过一次之后整块面板要亮出「成就已关闭」警告
                 warn.visible = y.wbCheatOn();
             };
-            // Laya click 路径 + canvas 原生兜底都走同一份闭包 sync
-            row.on("click", self, function() {
-              self.__wbCheatDragging || self[toggleName](sync)
-            });
+            // Laya click 路径 + canvas 原生兜底都走同一份闭包 sync / 同一个 cb（wbPanelFire 去重）
             self.__wbCheatRowCbs[idx] = function() {
-              return self[toggleName](sync)
+              self.__wbCheatDragging || self[toggleName](sync)
             };
+            row.on("click", self, function() { self.wbPanelFire(self.__wbCheatRowCbs[idx]) });
             self.__wbCheatRows.push({
               sync: sync
             });
@@ -23706,16 +23988,17 @@ s.showTaskInfo = function() {
           }, "toggleAmmo");
           // 关闭按钮（ScaleButton 默认 anchor .5 -> 置 0 后 x/y 才是左上角）
           var cb = new hn("main/btn2Skin.png", "返 回");
-          cb.size(160, 40), cb.anchorX = cb.anchorY = 0, cb.labelSize = 17, cb.labelFont = "SimHei", cb.labelColors = "#ffffff,#ffffff,#ffffff,#888888", cb.x = (W - 160) / 2, cb.y = H - 114, cb.on("click", this, this.closeCheatMenu), sp.addChild(cb);
+          cb.size(160, 40), cb.anchorX = cb.anchorY = 0, cb.labelSize = 17, cb.labelFont = "SimHei", cb.labelColors = "#ffffff,#ffffff,#ffffff,#888888", cb.x = (W - 160) / 2, cb.y = H - 114, cb.on("click", this, function() { self.wbPanelFire(self.closeCheatMenu) }), sp.addChild(cb);
           // ★ 挂到「档案面板 box」内部而不是 b.layer：这样它会随档案面板一起出现/关闭，
           //   不会像挂 layer 那样在面板关闭后脱离界面留在屏幕上（"排布有问题" 的根因）
-          var host = this.pilotPanelBox || this.pilotPanel || b.layer;
+          var host = fromSet ? i.stage : (this.pilotPanelBox || this.pilotPanel || b.layer);
+          if (fromSet) {
+            var cmask = new Gi;
+            cmask.graphics.drawRect(0, 0, i.stage.width, i.stage.height, "#000000"), cmask.alpha = .6, cmask.mouseEnabled = !0, i.stage.addChild(cmask), this.cheatMask = cmask
+          }
           host.addChild(sp), this.cheatPanel = sp;
           // 子菜单的兜底命中矩形（后加的覆盖先加的 -> 优先于档案按钮）
-          var R2 = this.wbPilotRect || {
-            x: 0,
-            y: 0
-          }, reg = this.__wbPanelBtns || (this.__wbPanelBtns = []);
+          var R2 = hostRect, reg = this.__wbPanelBtns || (this.__wbPanelBtns = []);
           for (var ri = 0; ri < 5; ri++) reg.push({
             x: R2.x + sp.x + 20,
             y: R2.y + sp.y + 84 + ri * 68,
@@ -23737,6 +24020,7 @@ s.showTaskInfo = function() {
         }, s.closeCheatMenu = function() {
           if (this.cheatPanel) {
             this.cheatPanel.removeSelf(), this.cheatPanel = null, this.__wbCheatRows = null, this.__wbCheatRowCbs = null,
+            this.cheatMask && (this.cheatMask.removeSelf(), this.cheatMask = null), this.__wbCheatHostRect = null,
             // 卸载滚轮/拖拽监听并清滚动状态，面板关掉后不得再响应
             this.__wbCheatWheel && (window.removeEventListener("wheel", this.__wbCheatWheel, !1), this.__wbCheatWheel = null),
             this.onCheatDragEnd(), this.__wbCheatDragging = !1, this.cheatRows = null, this.cheatWrap = null;
@@ -23746,41 +24030,57 @@ s.showTaskInfo = function() {
             this.__wbPanelBtns = a
           }
         },
+        // 统一按钮触发口：Laya click 与 canvas 原生兜底可能同时命中，按回调去重，避免开关被切两次（"回弹"根因）
+        s.wbPanelFire = function(cb) {
+          if (!cb) return;
+          var tok = this.__wbFireToken, t = Date.now();
+          // 同一次按下/松开手势里，Laya click 与 canvas 兜底只认第一个；新按下会清空 token，连点不受影响
+          if (tok && tok.cb === cb && t - tok.t < 1200) return;
+          this.__wbFireToken = { cb: cb, t: t }, cb.call(this)
+        },
         // 动态按钮的点击兜底：Laya 在这条 UI 链路上 mousedown 命中按钮、mouseup 却掉到父容器，
-        // click 永远不触发 -> 沿用机库选机那套：canvas 原生 mousedown/touchstart + 几何判定
+        // click 偶尔不触发 -> 用 canvas 原生事件补一套：按下记录命中项，松手且未拖动才触发，视觉回弹后才生效
         s.wbBindPanelPick = function() {
           if (this.__wbPickBound) return;
           this.__wbPickBound = !0;
-          var self = this;
-          try {
-            var cv = document.querySelector("canvas");
-            if (!cv || !cv.addEventListener) return;
-            var h2 = function(e) {
-              if (!self.pilotPanelBox) return;
-              // 触屏上 touchstart 后会补发一次 mousedown，忽略掉避免触发两次
-              if ("touchstart" == e.type) self.__wbTouchAt = Date.now();
-              else if (self.__wbTouchAt && Date.now() - self.__wbTouchAt < 800) return;
-              var p = self.wbAchClientPos(e);
-              if (!p) return;
-              var arr = self.__wbPanelBtns || [], hit = null;
-              for (var i2 = 0; i2 < arr.length; i2++) {
-                var b = arr[i2], dy = b.dyRef ? b.dyRef.y : 0;
-                if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y + dy && p.y <= b.y + dy + b.h) hit = b
-              }
-              if (hit && hit.cb) try {
-                hit.cb.call(self)
-              } catch (err) {}
-            };
-            cv.addEventListener("mousedown", h2, !0), cv.addEventListener("touchstart", h2, !0)
-          } catch (e) {}
+          var self = this, cv = document.querySelector("canvas");
+          if (!cv || !cv.addEventListener) return;
+          var find = function(p) {
+            var arr = self.__wbPanelBtns || [], hit = null;
+            for (var i = 0; i < arr.length; i++) {
+              var b = arr[i], dy = b.dyRef ? b.dyRef.y : 0;
+              if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y + dy && p.y <= b.y + dy + b.h) hit = b
+            }
+            return hit
+          }, down = function(e) {
+            self.__wbFireToken = null;
+            if (!self.pilotPanelBox && !self.settingsPanel && !self.cheatPanel) return;
+            if ("touchstart" == e.type) self.__wbTouchAt = Date.now();
+            else if (self.__wbTouchAt && Date.now() - self.__wbTouchAt < 800) return;
+            var p = self.wbAchClientPos(e);
+            if (!p) return;
+            self.__wbPanelPress = { p: p, hit: find(p), t: Date.now() }
+          }, up = function(e) {
+            var q = self.__wbPanelPress;
+            self.__wbPanelPress = null;
+            if (!q || !q.hit || Date.now() - q.t > 1500) return;
+            if (self.__wbCheatDragging) return;
+            if (self.__wbTouchAt && Date.now() - self.__wbTouchAt < 800 && "touchend" != e.type) return;
+            var p = self.wbAchClientPos(e) || q.p;
+            if (Math.abs(p.x - q.p.x) > 28 || Math.abs(p.y - q.p.y) > 28) return;
+            self.wbPanelFire(q.hit.cb)
+          };
+          cv.addEventListener("mousedown", down, !0), cv.addEventListener("mouseup", up, !0),
+            cv.addEventListener("touchstart", down, !0), cv.addEventListener("touchend", up, !0),
+            cv.addEventListener("touchcancel", function() { self.__wbPanelPress = null }, !0)
         },
         // 三个作弊动作：先过闸门（未作弊的存档会先弹原生确认窗）
         s.toggleChapter = function(t) {
           y.wbCheatGate(function() {
-            var e = y.storage;
-            e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_chapterOn = !1) : (e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.missionCfg.forEach(function(it) {
+            var e = y.storage, jpp = y.wbJPProgress();
+            e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_jpProgBak && (e.__wbJPProgress = e.__wb_jpProgBak), e.__wb_chapterOn = !1) : (e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.__wb_jpProgBak = JSON.parse(JSON.stringify(jpp)), e.missionCfg.forEach(function(it) {
               it.state = 0, it.curGate = 12
-            }), e.__wb_chapterOn = !0), y.saveData(), t && t()
+            }), jpp.forEach(function(it) { it.state = 0, it.curGate = 12 }), e.__wb_chapterOn = !0), y.saveData(), t && t()
           })
         }, s.toggleMoney = function(t) {
           y.wbCheatGate(function() {
@@ -23816,7 +24116,7 @@ s.showTaskInfo = function() {
           // 指针必须位于本面板内才滚动（与成就区共用 window wheel，避免互相带着滚）
           var p = this.wbAchClientPos(t);
           if (!p) return;
-          var R = this.wbPilotRect || {
+          var R = this.__wbCheatHostRect || this.wbPilotRect || {
             x: 0,
             y: 0
           }, sp = this.cheatPanel;
@@ -23827,7 +24127,7 @@ s.showTaskInfo = function() {
           if (!this.cheatPanel || !this.cheatWrap) return;
           var e2 = this.wbAchClientPos(t);
           if (!e2) return;
-          var R = this.wbPilotRect || {
+          var R = this.__wbCheatHostRect || this.wbPilotRect || {
               x: 0,
               y: 0
             }, sp = this.cheatPanel, wp = this.cheatWrap,
@@ -23937,8 +24237,9 @@ s.showTaskInfo = function() {
         var PR = this.wbPilotRect, btnReg = [];
         var mkBtn = function(lab, x, y, cb, bw, bh, fs) {
             var w = new hn("main/btn2Skin.png", lab);
+            var host = this;
             w.size(bw, bh), w.anchorX = w.anchorY = 0, w.labelSize = fs || 17, w.labelFont = "SimHei", w.labelColors = "#ffffff,#ffffff,#ffffff,#888888",
-              w.x = x, w.y = y, w.on("click", this, cb), o.addChild(w);
+              w.x = x, w.y = y, w.on("click", this, function() { host.wbPanelFire(cb) }), o.addChild(w);
             // 兜底命中矩形（舞台坐标）：Laya 在这条 UI 链路上 mouseup 会掉到父容器，click 不触发
             btnReg.push({
               x: PR.x + x,
@@ -23951,13 +24252,10 @@ s.showTaskInfo = function() {
           },
           BW2 = 160, BH = 44, BOT_Y = n - 58, GAP = 16,
           pairW = 2 * BW2 + GAP, bx0 = (s - pairW) / 2;
-        // 中下：导出 / 导入 / 序列码验证 放在一起（左→右）；右下角作弊选项
+        // 中下：导出 / 导入 / 精通技能 并排；序列码验证与作弊选项已移入主界面「设置」（v1.9.0）
         mkBtn.call(this, "导出存档", bx0, BOT_Y, this.onExportClick, BW2, BH);
         mkBtn.call(this, "导入存档", bx0 + BW2 + GAP, BOT_Y, this.onImportClick, BW2, BH);
-        mkBtn.call(this, "序列码验证", bx0 + 2 * (BW2 + GAP), BOT_Y, this.onSerialCodeClick, BW2, BH);
-        // 右下角：成就列表下方（精通技能在作弊选项上方一格）
-        mkBtn.call(this, "精通技能", W - 280, BOT_Y - 54, this.showSkillPanel, 250, 44);
-        mkBtn.call(this, "作弊选项", W - 280, BOT_Y, this.showCheatMenu, 250, BH);
+        mkBtn.call(this, "精通技能", bx0 + 2 * (BW2 + GAP), BOT_Y, this.showSkillPanel, BW2, BH);
         // 右上角：× 关闭
         mkBtn.call(this, "×", W - 52, 12, this.closePilotPanel, 38, 38, 24);
         // 点击名字改名：文本命中区不稳定 -> 同样登记兜底矩形（editPilotName 内已做防抖）
@@ -24000,7 +24298,7 @@ s.showTaskInfo = function() {
             var bt = new hn("main/btn2Skin.png", lab);
             bt.size(bw, bh), bt.anchorX = bt.anchorY = 0, bt.labelSize = fs || 15, bt.labelFont = "SimHei",
               bt.labelColors = "#ffffff,#ffffff,#ffffff,#888888", bt.x = x, bt.y = y2,
-              bt.on("click", self, cb), sp.addChild(bt);
+              bt.on("click", self, function() { self.wbPanelFire(cb) }), sp.addChild(bt);
             reg.push({ x: PR.x + x, y: PR.y + y2, w: bw, h: bh, cb: cb, tag: "skill" });
             return bt
           },
@@ -24031,13 +24329,13 @@ s.showTaskInfo = function() {
             mkB("升级", cx + 276, cy + 50, function() {
               act(function() {
                 var r = y.wbSkillUpgrade(d.id);
-                b.showMessage(r.ok ? d.name + " 升至 Lv." + r.level : r.msg)
+                r.ok && y.wbSfx("skill"), b.showMessage(r.ok ? d.name + " 升至 Lv." + r.level : r.msg)
               })
             }, 84, 34, 15);
             mkB("回退一级", cx + 366, cy + 50, function() {
               act(function() {
                 var r = y.wbSkillRefund(d.id, !1);
-                b.showMessage(r.ok ? d.name + " 已返还 75% 消耗" : r.msg)
+                r.ok && y.wbSfx("refund"), b.showMessage(r.ok ? d.name + " 已返还 75% 消耗" : r.msg)
               })
             }, 88, 34, 14)
           })(def)
@@ -24054,7 +24352,7 @@ s.showTaskInfo = function() {
             var any = !1;
             for (var q = 0; q < y.wbSkillDefs.length; q++)
               if (y.wbSkillRefund(y.wbSkillDefs[q].id, !0).ok) any = !0;
-            b.showMessage(any ? "已重置技能并返还 75% 资源" : "尚未升级任何技能")
+            any && y.wbSfx("refund"), b.showMessage(any ? "已重置技能并返还 75% 资源" : "尚未升级任何技能")
           })
         }, 264, 38, 16);
         mkB("×", PW - 52, 12, this.closeSkillPanel, 38, 38, 24);
@@ -24147,7 +24445,7 @@ s.showTaskInfo = function() {
         this.__wbAchUp && (window.removeEventListener("mouseup", this.__wbAchUp, !1), window.removeEventListener("touchend", this.__wbAchUp, !1))
       }, s.wbAchClientPos = function(t) {
         try {
-          var e2 = t && t.touches && t.touches.length ? t.touches[0] : t, s2 = document.querySelector("canvas"), n2 = null;
+          var e2 = t && t.touches && t.touches.length ? t.touches[0] : (t && t.changedTouches && t.changedTouches.length ? t.changedTouches[0] : t), s2 = document.querySelector("canvas"), n2 = null;
           if (!e2 || !s2 || !s2.getBoundingClientRect) return null;
           n2 = s2.getBoundingClientRect();
           if (!n2.width || !n2.height) return null;
@@ -24208,6 +24506,8 @@ s.showTaskInfo = function() {
       function e(t, s) {
         this.count = 4, e.__super.call(this);
         var n = !1;
+        // 任务成功音效（v1.9.0）
+        s && y.wbSfx("win");
         // wbFailPass（6-8 黑星期四）：剧情关失败也算放行，照样解锁下一关
         if (s || t && t.missionCfg && "1" == t.missionCfg.wbFailPass) {
           var r = $n.instance.selID,
@@ -24215,12 +24515,12 @@ s.showTaskInfo = function() {
           n = a ? a.bDouble : !1, a && (a.bDouble = !1);
           // 注意：压缩变量 ir(=MissionUI) 在离线 bundle 里运行时是 undefined，直接用会抛异常；
           // 结算界面构造抛错 → 任务打完看不到结算、界面卡死。统一用显式类引用。
-          var h = y.storage.missionCfg[com.ocean.ui.MissionUI.chapterIndex],
+          var wbProg = y.wbProgressForMission(t.gateIndex),
+            h = wbProg[com.ocean.ui.MissionUI.chapterIndex] || { curGate: 1 },
             o = t.gateIndex % 12;
           o == h.curGate && h.curGate < 12 && (h.curGate += 1),
-          // 精通技能解锁：怒海坚城 1-12 通关。赤日沉旗在本版本只有占位章节，
-          // 等该战区真正上线时，在它的 1-12 胜利结算处同样调用 wbUnlockPilotSkills('jp-1-12') 即可。
-          s && 1 === com.ocean.ui.MissionUI.chapterIndex && 12 === t.gateIndex && y.wbUnlockPilotSkills("haicheng-1-12"),
+          // 精通技能解锁：怒海坚城 1-12 或赤日沉旗 1-12 均可
+          s && 1 === com.ocean.ui.MissionUI.chapterIndex && (12 === t.gateIndex || 144 === t.gateIndex) && y.wbUnlockPilotSkills(144 === t.gateIndex ? "jp-1-12" : "haicheng-1-12"),
           s && 9 == com.ocean.ui.MissionUI.chapterIndex && h.curGate >= 12 && !y.storage.__wb_testUnlocked && (y.storage.__wb_testUnlocked = !0, y.saveData(), b.showMessage("恭喜通关全部章节！测试飞机已解锁，快去科技树查看吧！"))
         }
         var l = s ? t.prize : 0;
