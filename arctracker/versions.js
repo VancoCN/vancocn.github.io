@@ -1,6 +1,6 @@
 window.ARC_VERSIONS = {
   "latest": "7.3.1c",
-  "updated_at": "2026-12-05T08:26:07+00:00",
+  "updated_at": "2026-12-05T15:39:53+00:00",
   "history": [
     {
       "version": "7.3.1c",
@@ -8,8 +8,8 @@ window.ARC_VERSIONS = {
       "size": 2214365733,
       "size_human": "2.1 GB",
       "last_modified": null,
-      "url": "https://arcaea-static.lowiro-cdn.net/xiNiFHh-5XmG6Ei3XXjv7E8PQQFfhfAyJe9TYI2BI1A8nhLzVl8Z6gfNZdVv_v0KIe3SxYvBZrlyQzQt8lchkkcXEZ0YtDPHhp-x_Afny7aNUOr-olGYyVnYFCRg6z_nBNhYj8pip96ZEvg?filename=arcaea_7.3.1c.apk",
-      "url_fetched_at": "2026-12-05T08:26:07+00:00"
+      "url": "https://arcaea-static.lowiro-cdn.net/ls7sobXmFQuc8w7txh2k9DB2PHj4uYEq_LiyTk5gsq9yMZU8XMGm7zjCEzHsaEwb3Xc1PXfb_ianWparuxVDskH8bDp-Fd6Um7XboEm9mShb865SHU8kGu1_9a7LyFmkCx6uziD09y6JmdE?filename=arcaea_7.3.1c.apk",
+      "url_fetched_at": "2026-12-05T15:39:53+00:00"
     },
     {
       "version": "7.3.0c",
@@ -40,6 +40,12 @@ window.ARC_VERSIONS = {
     }
   ],
   "checks": [
+    {
+      "time": "2026-12-05T15:39:53+00:00",
+      "status": "unchanged",
+      "version": "7.3.1c",
+      "url": "https://arcaea-static.lowiro-cdn.net/ls7sobXmFQuc8w7txh2k9DB2PHj4uYEq_LiyTk5gsq9yMZU8XMGm7zjCEzHsaEwb3Xc1PXfb_ianWparuxVDskH8bDp-Fd6Um7XboEm9mShb865SHU8kGu1_9a7LyFmkCx6uziD09y6JmdE?filename=arcaea_7.3.1c.apk"
+    },
     {
       "time": "2026-12-05T08:26:07+00:00",
       "status": "unchanged",
@@ -1833,12 +1839,6 @@ window.ARC_VERSIONS = {
       "status": "unchanged",
       "version": "7.0.260c",
       "url": "https://arcaea-static.lowiro-cdn.net/bPRXzNc2DfJhrN8HsDvF0iBDLP4OkC-GtoJqvvt0GdEUwwZlAv0wZihkcWw3imx4dEz0dMvcez4-roVPGUmUwQZ_OVYXUPX2PDIMdpDVT6K7_4TWptEUy_oXxUeB0oMdZyZpGRPbJrL-EcT49g5U?filename=arcaea_7.0.260c.apk"
-    },
-    {
-      "time": "2026-10-22T17:13:54+00:00",
-      "status": "unchanged",
-      "version": "7.0.260c",
-      "url": "https://arcaea-static.lowiro-cdn.net/vdjmd4sSLaT8B84mbPzv4y3SReqJqw0Erbjc2S71kKsl1d7aJ_NoEX_HJ3sPtt6VPvEscasTfe6TPZM-NT_h-shUyN-3yw3RbM9gzuQpbiewt0cOm9Zz3zotfz0dcBqcFu-oUEIR-WhQq0VqTWfA?filename=arcaea_7.0.260c.apk"
     }
   ]
 };
