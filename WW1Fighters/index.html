@@ -426,7 +426,7 @@ var Laya = window.Laya = function(t) {
     }(),
     c = function() {
       function t() {
-        this.pilotName = "飞行员", this.createTime = Date.now(), this.killCount = 0, this.assistCount = 0, this.crashCount = 0, this.buildingCount = 0, this.flyTime = [0, 0, 0, 0], this.gold = 100, this.silver = 45e3, this.honour = 0, this.totalCost = 0, this.recDate = -1, this.garageNum = 5, this.garageList = [], this.americaTree = [], this.germanTree = [], this.missionCfg = [], this.selectIndex = 0, this.bNovice = !1,
+        this.pilotName = "飞行员", this.createTime = Date.now(), this.killCount = 0, this.assistCount = 0, this.crashCount = 0, this.buildingCount = 0, this.flyTime = [0, 0, 0, 0], this.gold = 100, this.silver = 45e3, this.honour = 0, this.totalCost = 0, this.recDate = -1, this.garageNum = 6, this.garageList = [], this.americaTree = [], this.germanTree = [], this.missionCfg = [], this.selectIndex = 0, this.bNovice = !1,
         // 作弊相关：新号默认全部关闭、成就可用
         this.__wbCheat = !1, this.__wbCheatApplied = !0, this.__wb_cheatMenu = !1, this.__wb_chapterOn = !1, this.__wb_moneyOn = !1, this.__wb_hpLock = !1, this.__wb_heatOn = !1, this.__wb_ammoOn = !1, this.__wbAchQueue = [],
         // 序列码系统：管理员权限 + 作弊豁免 + 第六章《帝国苍穹》隐藏标记（2026-10-11）
@@ -435,6 +435,8 @@ var Laya = window.Laya = function(t) {
         this.__wbSkillUnlock = !1, this.__wbSkillUnlockFrom = "", this.__wbSkills = {},
         // 设置面板（v1.9.0 修订）：主界面 BGM / 语音 / 局内 BGM 各自开关 + 独立音量
         this.__wbAudio = { main: !0, voice: !0, battle: !0, mainVol: 1, voiceVol: 1, battleVol: 1 },
+        // v1.9.0 后续：初始赠送剑鱼，一次性迁移标记（老档补发不重复）
+        this.__wbSwordfishGift = !0,
         // 赤日沉旗（独立进度）：8 章，index 0 占位；第一章开放，其余保持未开启
         this.__wbJPProgress = [0, 0, 1, 1, 1, 1, 3, 2, 2].map(function(wbS) {
           return { state: wbS, curGate: 1 }
@@ -448,6 +450,10 @@ var Laya = window.Laya = function(t) {
           upgrade: [0, 0, 0, 0]
         }, {
           id: "plane21",
+          bDouble: !0,
+          upgrade: [0, 0, 0, 0]
+        }, {
+          id: "plane63",
           bDouble: !0,
           upgrade: [0, 0, 0, 0]
         }], this.americaTree = [{
@@ -554,7 +560,7 @@ var Laya = window.Laya = function(t) {
           state: 3
         }, {
           id: "plane63",
-          state: 1
+          state: 4
         }, {
           id: "plane60",
           state: 0
@@ -1150,6 +1156,20 @@ var Laya = window.Laya = function(t) {
         null == t.storage.createTime && (t.storage.createTime = 0), null == t.storage.pilotName && (t.storage.pilotName = "飞行员"), null == t.storage.killCount && (t.storage.killCount = 0), null == t.storage.assistCount && (t.storage.assistCount = 0), null == t.storage.crashCount && (t.storage.crashCount = 0), null == t.storage.buildingCount && (t.storage.buildingCount = 0),         null == t.storage.flyTime && (t.storage.flyTime = [0, 0, 0, 0]), null == t.storage.__wbAch && (t.storage.__wbAch = {}),
         // 英/日科技树：老存档缺字段 -> 用构造器默认补齐（否则机库页签全是占位符、导出存档会崩）
         t.storage.britainTree && t.storage.britainTree.length || (t.storage.britainTree = (new c).britainTree), t.storage.japanTree && t.storage.japanTree.length || (t.storage.japanTree = (new c).japanTree);
+        // 初始机库赠送剑鱼：新档构造器已带；老档一次性补发，机库总容量同步 +1，仍留 2 个空位
+        if (!t.storage.__wbSwordfishGift) {
+          var wbHasSw = !1;
+          for (var wbi = 0; wbi < (t.storage.garageList || []).length; wbi++)
+            t.storage.garageList[wbi] && t.storage.garageList[wbi].id == "plane63" && (wbHasSw = !0);
+          if (!wbHasSw) {
+            t.storage.garageList = t.storage.garageList || [];
+            t.storage.garageList.push({ id: "plane63", bDouble: !0, upgrade: [0, 0, 0, 0] });
+            t.storage.garageNum = (t.storage.garageNum || 6) + 1;
+          }
+          for (var wbii = 0; wbii < t.storage.britainTree.length; wbii++)
+            t.storage.britainTree[wbii] && t.storage.britainTree[wbii].id == "plane63" && (t.storage.britainTree[wbii].state = 4);
+          t.storage.__wbSwordfishGift = !0, t.saveData()
+        }
         // 新作弊开关：老存档缺字段 -> 补默认关闭（2026-09-29 发动机不过热/弹药无限）
         null == t.storage.__wb_heatOn && (t.storage.__wb_heatOn = !1), null == t.storage.__wb_ammoOn && (t.storage.__wb_ammoOn = !1);
         // 赤日沉旗独立进度：老存档缺字段时懒补齐，默认只有第一章开放
@@ -1746,6 +1766,28 @@ var Laya = window.Laya = function(t) {
         // 只按当前正在播放的音乐分类设音量；语音音量由 wbPlaySound 写 channel，不再串到全局音效音量
         try { Z.setMusicVolume(a[ctx + "Vol"]) } catch (e) {}
         return a;
+      }, t.wbCancelMusicFade = function() {
+        if (t.__wbMusicFade) {
+          try { clearInterval(t.__wbMusicFade.timer) } catch (e) {}
+          t.__wbMusicFade = null
+        }
+      }, t.wbFadeOutMusic = function(ms, cb) {
+        ms = ms > 0 ? ms : 900;
+        t.wbCancelMusicFade();
+        var from = 1;
+        try { from = Z.musicVolume } catch (e) {}
+        var st = { fn: null, t0: Date.now() };
+        st.fn = function() {
+          var p = Math.min(1, (Date.now() - st.t0) / ms);
+          try { Z.setMusicVolume(from * (1 - p)) } catch (e) {}
+          if (p >= 1) {
+            clearInterval(st.timer);
+            if (t.__wbMusicFade === st) t.__wbMusicFade = null;
+            try { Z.stopMusic() } catch (e) {}
+            cb && cb()
+          }
+        };
+        st.timer = setInterval(st.fn, 16), t.__wbMusicFade = st
       }, t.wbAudioOn = function(k) {
         return !!t.wbAudioGet()[k];
       }, t.wbAudioSet = function(k, v) {
@@ -1766,6 +1808,7 @@ var Laya = window.Laya = function(t) {
         t.storage.__wbAudio = a, t.saveData();
         return t.wbAudioApply();
       }, t.wbPlayMusic = function(url, ctx) {
+        t.wbCancelMusicFade();
         var a = t.wbAudioGet();
         ctx = ctx || "main";
         t.__wbAudioMusicCtx = ctx, t.__wbAudioMusicUrl = url;
@@ -12894,7 +12937,11 @@ var Laya = window.Laya = function(t) {
           t && this.wbAchOnWin();
           this.bGameOver = !0, y.saveData(), this.battleUI.alpha = 0;
           var e = new dr(this, t);
-          this.addChild(e)
+          // banner 立即落下（900ms），与 BGM 淡出（900ms）同步：落到屏幕中间时音乐也刚好停，
+          // 淡出回调在 stopMusic 之后播结算语音 —— 视觉上就是「遮罩到中间时播结束音频」。
+          // 注意：这里不传 gameOver 的参数 t（那是 win 布尔）。ResultUI 构造已存好 __wbMission，
+          // wbOnMusicStopped 内部取它传给 onTimerComplete，否则 t.dispose() 会对布尔值报错 → 黑幕不淡出。
+          this.addChild(e), e.wbDropBanner(), y.wbFadeOutMusic(900, function() { e.wbOnMusicStopped() })
         }
       }, s.wbAchOnWin = function() {
         // 胜利结算时判定关卡类成就：0-8 无伤/全歼、双人通关，以及全量重算关卡与飞机类成就
@@ -20635,7 +20682,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.0",
+        window.WB_VERSION = window.WB_VERSION || "1.9.1",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -23307,6 +23354,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.9.1\n　· 修复英日部分战机机动时贴图缺失、动画卡顿的问题\n　· 优化关卡结算表现，修复结算后偶发黑屏无法返回的问题",
           "v1.9.0\n　· 赤日沉旗第一章开放测试，共 12 关，进度独立；欢迎反馈关卡难度与体验\n　· 补充语音播报：研发、购买、出售、技能、改造、结算等\n　· 新增设置面板，可分别调整主界面音乐、语音与局内音乐",
           "v1.8.0\n　· 赤日沉旗第一章关卡内容完成；英日轰炸机与攻击机补齐自卫炮塔\n　· 修正任务目标标注、集合点判定与部分关卡敌机重叠问题",
           "v1.7.0\n　· 驾驶员精通技能：回退返还 75%，面板改为双列卡片，提示信息置顶",
@@ -24505,9 +24553,8 @@ s.showTaskInfo = function() {
     dr = function(t) {
       function e(t, s) {
         this.count = 4, e.__super.call(this);
+        this.__wbWin = !!s, this.__wbMission = t;
         var n = !1;
-        // 任务成功音效（v1.9.0）
-        s && y.wbSfx("win");
         // wbFailPass（6-8 黑星期四）：剧情关失败也算放行，照样解锁下一关
         if (s || t && t.missionCfg && "1" == t.missionCfg.wbFailPass) {
           var r = $n.instance.selID,
@@ -24528,13 +24575,25 @@ s.showTaskInfo = function() {
         var c = s ? 2 : 0;
         n ? c *= 2 : 0, y.storage.gold += c;
         var u = s ? t.honor : Math.ceil(t.honor / 5);
-        n ? u *= 2 : 0, y.storage.honour += u, y.storage.totalCost += c, y.saveData(), this.bkImg.skin = s ? "battle/uiVictoryWnd.png" : "battle/uiFailWnd.png", this.stateTxt.color = s ? "#ffffff" : "#ff0000", this.stateTxt.text = s ? "胜利" : "失败", this.coinTxt.color = s ? "#ffffff" : "#ff0000", this.coinTxt.text = String(l), this.goldTxt.color = s ? "#ffffff" : "#ff0000", this.goldTxt.text = String(c), this.honorTxt.color = s ? "#ffffff" : "#ff0000", this.honorTxt.text = String(u), this.x = (i.stage.width - this.width) / 2, this.y = -360, Se.to(this, {
-          y: (i.stage.height - this.height) / 2
-        }, 500), i.timer.loop(1e3, this, this.onTimer), i.timer.once(3200, this, this.onTimerComplete, [t])
+        n ? u *= 2 : 0, y.storage.honour += u, y.storage.totalCost += c, y.saveData(), this.bkImg.skin = s ? "battle/uiVictoryWnd.png" : "battle/uiFailWnd.png", this.stateTxt.color = s ? "#ffffff" : "#ff0000", this.stateTxt.text = s ? "胜利" : "失败", this.coinTxt.color = s ? "#ffffff" : "#ff0000", this.coinTxt.text = String(l), this.goldTxt.color = s ? "#ffffff" : "#ff0000", this.goldTxt.text = String(c), this.honorTxt.color = s ? "#ffffff" : "#ff0000", this.honorTxt.text = String(u), this.x = (i.stage.width - this.width) / 2, this.y = -360
       }
       n(e, "com.ocean.ui.ResultUI", t);
       var s = e.prototype;
-      return s.onTimer = function() {
+      // banner 立即落下（和 BGM 淡出并行，同为 900ms）；音乐停止后播结算语音 + 开始倒计时
+      return s.wbDropBanner = function() {
+        if (this.__wbDropped) return;
+        this.__wbDropped = !0;
+        Se.to(this, {
+          y: (i.stage.height - this.height) / 2
+        }, 900)
+      }, s.wbOnMusicStopped = function(t) {
+        if (this.__wbRevealed) return;
+        this.__wbRevealed = !0;
+        this.__wbWin && y.wbSfx("win");
+        // onTimerComplete 必须拿到 mission 对象（用于 t.dispose()）：优先用入参，回退到构造时保存的 __wbMission
+        var wbMission = t && t.gateIndex !== undefined ? t : this.__wbMission;
+        i.timer.loop(1e3, this, this.onTimer), i.timer.once(3200, this, this.onTimerComplete, [wbMission])
+      }, s.onTimer = function() {
         this.count--, this.timeTxt.text = this.count + "秒后退出场景"
       }, s.onTimerComplete = function(t) {
         if (!this.bFading) {
@@ -24544,8 +24603,13 @@ s.showTaskInfo = function() {
           n.mouseEnabled = !0, n.zOrder = 1e6, n.graphics.drawRect(-600, -600, i.stage.width + 1200, i.stage.height + 1200, "#000000"), n.alpha = 0, i.stage.addChild(n), Se.to(n, {
             alpha: 1
           }, 500, null, _.create(n, function() {
-            var s = b.showWindow(com.ocean.ui.MissionUI);
-            s.refresh(), i.timer.clearAll(e), e.removeSelf(), t.dispose(), Se.to(n, {
+            // 返回选关必须兜底：任何一步抛错都不能让全屏黑幕停在 alpha=1（否则玩家看到黑屏回不去）
+            try {
+              var s = b.showWindow(com.ocean.ui.MissionUI);
+              s.refresh(), i.timer.clearAll(e), e.removeSelf();
+              if (t && typeof t.dispose === "function") t.dispose();
+            } catch (wbEndErr) { console.error("wbEnd", wbEndErr); }
+            Se.to(n, {
               alpha: 0
             }, 450, null, _.create(n, function() {
               n.removeSelf()

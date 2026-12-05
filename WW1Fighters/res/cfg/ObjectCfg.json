@@ -2798,9 +2798,9 @@
       "hp": "600",
       "defenseRate": "0.2",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.0006,
+      "rollVelocity": 0.0025,
+      "pitchVelocity": 0.0014,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -2820,18 +2820,9 @@
         },
         {
           "typeID": "gun21",
-          "ammo": "10",
+          "ammo": "4",
           "pos": "0,0",
           "dir": "1,0"
-        },
-        {
-          "fireArea": "60",
-          "ammo": "180",
-          "gunNum": "1",
-          "pos": "-8,0",
-          "dir": "-1,0",
-          "atkMode": "1",
-          "typeID": "gun1"
         }
       ]
     },
@@ -2849,9 +2840,9 @@
       "hp": "900",
       "defenseRate": "0.25",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0012,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -2871,13 +2862,13 @@
         },
         {
           "typeID": "gun22",
-          "ammo": "20",
+          "ammo": "12",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "300",
+          "ammo": "160",
           "pos": "45,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -2885,7 +2876,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "300",
+          "ammo": "160",
           "pos": "-70,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -2907,9 +2898,9 @@
       "hp": "1200",
       "defenseRate": "0.28",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0012,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -2929,13 +2920,13 @@
         },
         {
           "typeID": "gun22",
-          "ammo": "20",
+          "ammo": "14",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "300",
+          "ammo": "160",
           "pos": "45,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -2943,7 +2934,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "300",
+          "ammo": "160",
           "pos": "-70,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -2965,9 +2956,9 @@
       "hp": "1500",
       "defenseRate": "0.3",
       "acc": "0.0002",
-      "yawVelocity": "0.00048",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.0006",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0009,
       "heatSpeed": "0.024",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -2987,13 +2978,13 @@
         },
         {
           "typeID": "gun23",
-          "ammo": "20",
+          "ammo": "16",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "53,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -3001,7 +2992,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-80,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -3009,7 +3000,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,-10",
           "dir": "0,-1",
           "atkMode": "1",
@@ -3017,7 +3008,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,10",
           "dir": "0,1",
           "atkMode": "1",
@@ -3039,9 +3030,9 @@
       "hp": "1800",
       "defenseRate": "0.32",
       "acc": "0.0002",
-      "yawVelocity": "0.00048",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.0006",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0009,
       "heatSpeed": "0.024",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3061,13 +3052,13 @@
         },
         {
           "typeID": "gun23",
-          "ammo": "20",
+          "ammo": "18",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "53,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -3075,7 +3066,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-80,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -3083,7 +3074,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,-10",
           "dir": "0,-1",
           "atkMode": "1",
@@ -3091,7 +3082,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,10",
           "dir": "0,1",
           "atkMode": "1",
@@ -3113,9 +3104,9 @@
       "hp": "1500",
       "defenseRate": "0.3",
       "acc": "0.0002",
-      "yawVelocity": "0.00048",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.0006",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0009,
       "heatSpeed": "0.024",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3135,13 +3126,13 @@
         },
         {
           "typeID": "gun23",
-          "ammo": "20",
+          "ammo": "16",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "53,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -3149,7 +3140,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-80,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -3157,7 +3148,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,-10",
           "dir": "0,-1",
           "atkMode": "1",
@@ -3165,7 +3156,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,10",
           "dir": "0,1",
           "atkMode": "1",
@@ -3552,9 +3543,9 @@
       "hp": "700",
       "defenseRate": "0.22",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.0006,
+      "rollVelocity": 0.0025,
+      "pitchVelocity": 0.0014,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3574,13 +3565,13 @@
         },
         {
           "typeID": "gun21",
-          "ammo": "12",
+          "ammo": "4",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "60",
-          "ammo": "180",
+          "ammo": "90",
           "gunNum": "1",
           "pos": "-8,0",
           "dir": "-1,0",
@@ -3603,9 +3594,9 @@
       "hp": "650",
       "defenseRate": "0.21",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.0006,
+      "rollVelocity": 0.0025,
+      "pitchVelocity": 0.0014,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3625,13 +3616,13 @@
         },
         {
           "typeID": "gun21",
-          "ammo": "10",
+          "ammo": "5",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "60",
-          "ammo": "180",
+          "ammo": "90",
           "gunNum": "1",
           "pos": "-8,0",
           "dir": "-1,0",
@@ -3654,9 +3645,9 @@
       "hp": "750",
       "defenseRate": "0.22",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.0006,
+      "rollVelocity": 0.0025,
+      "pitchVelocity": 0.0014,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3676,13 +3667,13 @@
         },
         {
           "typeID": "gun21",
-          "ammo": "12",
+          "ammo": "6",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "60",
-          "ammo": "180",
+          "ammo": "90",
           "gunNum": "1",
           "pos": "-8,0",
           "dir": "-1,0",
@@ -3705,9 +3696,9 @@
       "hp": "800",
       "defenseRate": "0.23",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.0006,
+      "rollVelocity": 0.0025,
+      "pitchVelocity": 0.0014,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3727,13 +3718,13 @@
         },
         {
           "typeID": "gun21",
-          "ammo": "12",
+          "ammo": "5",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "60",
-          "ammo": "180",
+          "ammo": "90",
           "gunNum": "1",
           "pos": "-8,0",
           "dir": "-1,0",
@@ -3756,9 +3747,9 @@
       "hp": "1000",
       "defenseRate": "0.26",
       "acc": "0.0002",
-      "yawVelocity": "0.00047",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.001",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0012,
       "heatSpeed": "0.025",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3778,13 +3769,13 @@
         },
         {
           "typeID": "gun22",
-          "ammo": "20",
+          "ammo": "12",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "300",
+          "ammo": "160",
           "pos": "45,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -3792,7 +3783,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "300",
+          "ammo": "160",
           "pos": "-70,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -3814,9 +3805,9 @@
       "hp": "1200",
       "defenseRate": "0.27",
       "acc": "0.0002",
-      "yawVelocity": "0.00048",
-      "rollVelocity": "0.002",
-      "pitchVelocity": "0.0006",
+      "yawVelocity": 0.00055,
+      "rollVelocity": 0.0022,
+      "pitchVelocity": 0.0009,
       "heatSpeed": "0.024",
       "coolSpeed": "0.01",
       "ignition": "0.024",
@@ -3836,13 +3827,13 @@
         },
         {
           "typeID": "gun22",
-          "ammo": "20",
+          "ammo": "16",
           "pos": "0,0",
           "dir": "1,0"
         },
         {
           "fireArea": "180",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "53,0",
           "dir": "1,0",
           "atkMode": "1",
@@ -3850,7 +3841,7 @@
         },
         {
           "fireArea": "70",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-80,0",
           "dir": "-1,0",
           "atkMode": "1",
@@ -3858,7 +3849,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,-10",
           "dir": "0,-1",
           "atkMode": "1",
@@ -3866,7 +3857,7 @@
         },
         {
           "fireArea": "60",
-          "ammo": "400",
+          "ammo": "200",
           "pos": "-40,10",
           "dir": "0,1",
           "atkMode": "1",
@@ -3887,6 +3878,28 @@
       "radius": "320",
       "length": "680",
       "bodyPoints": "348,0 324,20 0,36 -210,30 -330,18 -330,-18 -210,-30 0,-36 324,-20 348,0"
+    },
+    "ship4": {
+      "id": "ship4",
+      "src": "boat",
+      "name": "巡逻艇（轻装）",
+      "icon": "icon6",
+      "hp": "1200",
+      "typeCode": "6",
+      "trail": "smallWave",
+      "speed": "0.08",
+      "yawVelocity": "0.0001",
+      "radius": "100",
+      "length": "200",
+      "bodyPoints": "-98,-20 64,-20 100,0 64,20 -98,20 -98,-20",
+      "weapon": [
+        {
+          "typeID": "gun32",
+          "pos": "-32,0",
+          "dir": "0,-1",
+          "fireArea": "120"
+        }
+      ]
     }
   }
 }

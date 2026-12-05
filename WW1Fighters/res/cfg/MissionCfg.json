@@ -11298,32 +11298,32 @@
           {
             "id": "c1",
             "typeId": "plane72",
+            "hp": "700",
             "x": "672",
             "y": "672",
             "ai": "cruise",
             "path": "672,672 3168,3168 1056,2016 672,672",
-            "difficulty": "0.27",
-            "hp": "700"
+            "difficulty": "0.27"
           },
           {
             "id": "c1",
             "typeId": "plane72",
+            "hp": "700",
             "x": "1272",
             "y": "672",
             "ai": "cruise",
             "path": "1272,672 3168,3168 1056,2016 1272,672",
-            "difficulty": "0.31",
-            "hp": "700"
+            "difficulty": "0.31"
           },
           {
             "id": "c1",
             "typeId": "plane72",
+            "hp": "700",
             "x": "2016",
             "y": "480",
             "ai": "cruise",
             "path": "2016,3360 672,1824 2016,480 2016,3360",
-            "difficulty": "0.27",
-            "hp": "700"
+            "difficulty": "0.27"
           }
         ],
         "chapter": "1",
@@ -11334,9 +11334,9 @@
         "id": "135",
         "src": "map19",
         "templet": "templet1",
-        "name": "护航补给",
-        "goal": "保护我方运输机一分钟",
-        "desc": "盟友的飞机需要我们护航，快升空吧",
+        "name": "轰炸机护航",
+        "goal": "保护我方轰炸机一分钟",
+        "desc": "盟友的布莱汉姆轰炸机穿越前线，清除沿途敌机拦截。",
         "taskType": "protect",
         "param1": "c1",
         "param2": "1",
@@ -11355,36 +11355,12 @@
         "object": [
           {
             "id": "c1",
-            "typeId": "plane10",
+            "typeId": "plane64",
             "x": "2944",
-            "y": "2176",
+            "y": "2304",
             "dir": "45",
             "ai": "none",
-            "hp": "2400",
-            "difficulty": "0.3",
-            "bEnemy": "false",
-            "wbTask": "1"
-          },
-          {
-            "id": "c2",
-            "typeId": "plane10",
-            "x": "2688",
-            "y": "2432",
-            "dir": "45",
-            "ai": "none",
-            "hp": "2400",
-            "difficulty": "0.3",
-            "bEnemy": "false",
-            "wbTask": "1"
-          },
-          {
-            "id": "c3",
-            "typeId": "plane10",
-            "x": "2944",
-            "y": "2432",
-            "dir": "45",
-            "ai": "none",
-            "hp": "2400",
+            "hp": "1600",
             "difficulty": "0.3",
             "bEnemy": "false",
             "wbTask": "1"
@@ -11583,11 +11559,11 @@
         "id": "139",
         "src": "map18",
         "templet": "templet1",
-        "name": "补给机护航",
-        "goal": "保护我方运输机",
-        "desc": "C47运输机穿越前线，清除沿途敌机拦截。",
+        "name": "剑鱼编队护航",
+        "goal": "保护我方攻击机编队",
+        "desc": "剑鱼攻击机编队穿越前线，清除沿途敌机拦截。",
         "taskType": "protect",
-        "limitTime": "150",
+        "limitTime": "90",
         "prize": "410",
         "honor": "38",
         "bornPos": "896,4480",
@@ -11597,31 +11573,31 @@
         "chapter": "1",
         "gate": "7",
         "warzone": "jp",
-        "param1": "c1",
+        "param1": "c1,c2",
         "param2": "2",
         "suggest": "战斗机",
         "wbKeepOne": "1",
         "object": [
           {
             "id": "c1",
-            "typeId": "plane10",
+            "typeId": "plane63",
             "x": "3200",
             "y": "2176",
             "bEnemy": "false",
             "ai": "none",
             "dir": "-90",
-            "hp": "4000",
+            "hp": "2200",
             "wbTask": "1"
           },
           {
-            "id": "c1",
-            "typeId": "plane10",
+            "id": "c2",
+            "typeId": "plane63",
             "x": "3460",
             "y": "2316",
             "bEnemy": "false",
             "ai": "none",
             "dir": "-90",
-            "hp": "4000",
+            "hp": "2200",
             "wbTask": "1"
           },
           {
@@ -11631,7 +11607,7 @@
             "y": "2688",
             "ai": "cruise",
             "path": "640,2688 4480,2688 2688,896 640,2688",
-            "difficulty": "0.26"
+            "difficulty": "0.23"
           },
           {
             "id": "e2",
@@ -11640,7 +11616,7 @@
             "y": "2688",
             "ai": "cruise",
             "path": "1240,2688 4480,2688 2688,896 1240,2688",
-            "difficulty": "0.29"
+            "difficulty": "0.26"
           },
           {
             "id": "e3",
@@ -11649,7 +11625,7 @@
             "y": "640",
             "ai": "cruise",
             "path": "2688,640 896,2432 2688,640 2688,640",
-            "difficulty": "0.26"
+            "difficulty": "0.23"
           }
         ]
       },
@@ -11677,33 +11653,30 @@
         "object": [
           {
             "id": "c1",
-            "typeId": "plane72",
+            "typeId": "plane69",
             "x": "640",
             "y": "2688",
             "ai": "cruise",
             "path": "640,2688 4480,2688 2688,896 640,2688",
-            "difficulty": "0.28",
-            "hp": "700"
-          },
-          {
-            "id": "c1",
-            "typeId": "plane69",
-            "x": "1240",
-            "y": "2688",
-            "ai": "cruise",
-            "path": "1240,2688 4480,2688 2688,896 1240,2688",
-            "difficulty": "0.31",
-            "hp": "800"
+            "difficulty": "0.28"
           },
           {
             "id": "c1",
             "typeId": "plane72",
+            "x": "1240",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "1240,2688 4480,2688 2688,896 1240,2688",
+            "difficulty": "0.31"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane69",
             "x": "4224",
             "y": "896",
             "ai": "cruise",
             "path": "4224,896 3968,2432 4224,896 4224,896",
-            "difficulty": "0.28",
-            "hp": "700"
+            "difficulty": "0.28"
           }
         ]
       },
@@ -11809,7 +11782,7 @@
             "bEnemy": "true",
             "ai": "none",
             "dir": "-90",
-            "hp": "5000",
+            "hp": "3000",
             "wbTask": "1"
           },
           {
@@ -11820,28 +11793,28 @@
             "bEnemy": "true",
             "ai": "none",
             "dir": "-90",
-            "hp": "5000",
+            "hp": "3000",
             "wbTask": "1"
           },
           {
             "id": "esc0",
-            "typeId": "ship2",
+            "typeId": "ship4",
             "x": "7472",
             "y": "5796",
             "bEnemy": "true",
             "ai": "none",
             "dir": "-90",
-            "hp": "1800"
+            "hp": "1200"
           },
           {
             "id": "esc1",
-            "typeId": "ship2",
+            "typeId": "ship4",
             "x": "7152",
             "y": "5796",
             "bEnemy": "true",
             "ai": "none",
             "dir": "-90",
-            "hp": "1800"
+            "hp": "1200"
           }
         ]
       },
@@ -11960,22 +11933,24 @@
         "wbRally": "1",
         "spawnAfter": [
           {
-            "id": "e1",
-            "typeId": "plane81",
+            "id": "w1",
+            "typeId": "plane69",
             "x": "4224",
             "y": "896",
             "ai": "cruise",
             "path": "4224,896 896,4224 3968,2432 4224,896",
-            "difficulty": "0.27"
+            "difficulty": "0.2",
+            "hp": "700"
           },
           {
-            "id": "e2",
-            "typeId": "plane81",
+            "id": "w2",
+            "typeId": "plane69",
             "x": "640",
             "y": "2688",
             "ai": "cruise",
             "path": "640,2688 2688,896 640,2688 640,2688",
-            "difficulty": "0.27"
+            "difficulty": "0.2",
+            "hp": "700"
           }
         ],
         "object": [
@@ -11986,7 +11961,7 @@
             "y": "1920",
             "ai": "none",
             "dir": "135",
-            "hp": "1200",
+            "hp": "900",
             "wbTask": "1"
           },
           {
@@ -11996,7 +11971,7 @@
             "y": "1920",
             "ai": "none",
             "dir": "135",
-            "hp": "1200",
+            "hp": "900",
             "wbTask": "1"
           },
           {
@@ -12006,7 +11981,7 @@
             "y": "2176",
             "ai": "none",
             "dir": "135",
-            "hp": "1200",
+            "hp": "900",
             "wbTask": "1"
           },
           {
@@ -12016,7 +11991,7 @@
             "y": "2688",
             "ai": "cruise",
             "path": "4480,2688 640,2688 2688,4224 4480,2688",
-            "difficulty": "0.21"
+            "difficulty": "0.2"
           },
           {
             "id": "e2",
@@ -12025,7 +12000,7 @@
             "y": "4224",
             "ai": "cruise",
             "path": "4224,4224 3200,3200 4224,4224 4224,4224",
-            "difficulty": "0.21"
+            "difficulty": "0.2"
           }
         ]
       }
