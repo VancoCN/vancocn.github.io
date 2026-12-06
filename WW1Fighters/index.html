@@ -20685,7 +20685,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.5",
+        window.WB_VERSION = window.WB_VERSION || "1.9.6",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -23383,6 +23383,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.9.6\n　· 修复训练场解锁异常",
           "v1.9.5\n　· 数据安全性修复",
           "v1.9.4\n　· 修复「章节全解」后章节仍需花币购买的问题",
           "v1.9.3\n　· 修正训练场关卡提示章节编号，隐藏赤日沉旗未开放章节的花费",
@@ -24594,7 +24595,8 @@ s.showTaskInfo = function() {
         // wbFailPass（6-8 黑星期四）：剧情关失败也算放行，照样解锁下一关
         if (s || t && t.missionCfg && "1" == t.missionCfg.wbFailPass) {
           // 8-12（gateIndex 108）通关标记：这是训练场第2/3关与测试飞机的唯一解锁依据，通关那一刻写 1
-          s && 108 === t.gateIndex && (y.storage.__wbPass812 = 1);
+          // 作弊「章节全解」会把 __wbPass812 临时置 1 并备份原值；这里同步备份，避免撤销作弊时把真实通关标记还原掉
+          s && 108 === t.gateIndex && (y.storage.__wbPass812 = 1, y.storage.__wbPass812Bak = 1);
           var r = $n.instance.selID,
             a = y.getHangarData(r);
           n = a ? a.bDouble : !1, a && (a.bDouble = !1);
