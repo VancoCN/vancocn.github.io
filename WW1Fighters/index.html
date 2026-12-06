@@ -20682,7 +20682,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.1",
+        window.WB_VERSION = window.WB_VERSION || "1.9.2",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -23354,6 +23354,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.9.2\n　· 修复训练场第 4~8 关无法顺序解锁的问题",
           "v1.9.1\n　· 修复英日部分战机机动时贴图缺失、动画卡顿的问题\n　· 优化关卡结算表现，修复结算后偶发黑屏无法返回的问题",
           "v1.9.0\n　· 赤日沉旗第一章开放测试，共 12 关，进度独立；欢迎反馈关卡难度与体验\n　· 补充语音播报：研发、购买、出售、技能、改造、结算等\n　· 新增设置面板，可分别调整主界面音乐、语音与局内音乐",
           "v1.8.0\n　· 赤日沉旗第一章关卡内容完成；英日轰炸机与攻击机补齐自卫炮塔\n　· 修正任务目标标注、集合点判定与部分关卡敌机重叠问题",
@@ -24565,7 +24566,13 @@ s.showTaskInfo = function() {
           var wbProg = y.wbProgressForMission(t.gateIndex),
             h = wbProg[com.ocean.ui.MissionUI.chapterIndex] || { curGate: 1 },
             o = t.gateIndex % 12;
-          o == h.curGate && h.curGate < 12 && (h.curGate += 1),
+          // 训练场（第零章）解锁修复：关卡 id 为 0、122~128，%12 得到 0、2~8，缺 1，
+          // 而 curGate 初始就是 1 → 原规则永远推不动，第 4~8 关全锁死。
+          // 改为：通关训练场第 N 关就把 curGate 推到 N+1（顺序解锁下一关），不动 id / 存档结构。
+          if (0 === com.ocean.ui.MissionUI.chapterIndex) {
+            var wbTrainN = 0 === t.gateIndex ? 1 : (t.gateIndex >= 122 && t.gateIndex <= 128 ? t.gateIndex - 120 : 0);
+            wbTrainN >= 1 && wbTrainN <= 8 && h.curGate < Math.min(8, wbTrainN + 1) && (h.curGate = Math.min(8, wbTrainN + 1))
+          } else o == h.curGate && h.curGate < 12 && (h.curGate += 1),
           // 精通技能解锁：怒海坚城 1-12 或赤日沉旗 1-12 均可
           s && 1 === com.ocean.ui.MissionUI.chapterIndex && (12 === t.gateIndex || 144 === t.gateIndex) && y.wbUnlockPilotSkills(144 === t.gateIndex ? "jp-1-12" : "haicheng-1-12"),
           s && 9 == com.ocean.ui.MissionUI.chapterIndex && h.curGate >= 12 && !y.storage.__wb_testUnlocked && (y.storage.__wb_testUnlocked = !0, y.saveData(), b.showMessage("恭喜通关全部章节！测试飞机已解锁，快去科技树查看吧！"))
