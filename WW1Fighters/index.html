@@ -20682,7 +20682,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.2",
+        window.WB_VERSION = window.WB_VERSION || "1.9.3",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -22225,6 +22225,11 @@ s.showTaskInfo = function() {
         var t = this;
         // 手指在章节列表上拖动滚动时，抬手那下不要当成点选章节
         if (window.__wbChapterDragging) return;
+        // 赤日沉旗未开放章节：占位卡片不显示花费、也不允许花钱解锁，点击只展示「情报未解锁」说明
+        if (this._dataSource && this._dataSource.wbPlaceholder) {
+          if (this._dataSource.wnd) this._dataSource.wnd.event("select", this._dataSource);
+          return
+        }
         if (0 == this._dataSource.state) this._dataSource.wnd.event("select", this._dataSource);
         else if (1 == this._dataSource.state) e = "是否花费 " + this._dataSource.money + "银币，开启该章节", i = new ur(e), b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
           y.storage.silver < t._dataSource.money ? b.showMessage("银币不足") : (t._dataSource.state = 0, t._dataSource.selected = !0, y.wbSetChapterState(t._dataSource, 0), y.storage.silver -= t._dataSource.money, y.saveData(), t._dataSource.wnd.event("select", t._dataSource))
@@ -22253,7 +22258,9 @@ s.showTaskInfo = function() {
           return
         }
         this.visible = true;
-        this.chapterName.text = e.title, this.lightMc.visible = e.selected, 0 == e.state ? (this.moneyTxt.visible = !1, this.chapterName.color = this.lightMc.visible ? "#FFFFFF" : "#888888", this.goldMc.visible = !1, this.lockMc.visible = !1) : (this.moneyTxt.visible = !0, this.moneyTxt.text = String(e.money), this.chapterName.color = "#888888", this.goldMc.visible = !0, this.goldMc.skin = "main/money" + e.state + ".png", this.lockMc.visible = !0)
+        // 未开放章节（wbPlaceholder）：隐藏花费文本与金币图标，只留锁，不给解锁入口
+        if (e.wbPlaceholder) e.money = 0, e.money2 = 0;
+        this.chapterName.text = e.title, this.lightMc.visible = e.selected, 0 == e.state ? (this.moneyTxt.visible = !1, this.chapterName.color = this.lightMc.visible ? "#FFFFFF" : "#888888", this.goldMc.visible = !1, this.lockMc.visible = !1) : (this.moneyTxt.visible = !e.wbPlaceholder, this.moneyTxt.text = String(e.money), this.chapterName.color = "#888888", this.goldMc.visible = !e.wbPlaceholder, this.goldMc.skin = "main/money" + e.state + ".png", this.lockMc.visible = !0)
       }), e
     }(An),
     er = function(t) {
@@ -22301,8 +22308,8 @@ s.showTaskInfo = function() {
         for (var jpc = 0; 8 > jpc; jpc++) {
           var jph = 0 === jpc,
             jch = new l("第" + window.wbCNNum(jpc + 1) + "章：" + (jph ? this.wbJPChapterNames[jpc] : "情报未解锁"), jpc + 1,
-              jph ? 0 : this.wbJPChapterPrices[jpc], (y.wbJPProgress()[jpc + 1] || {}).state || 0, !1, !1, this, !jph);
-          jch.money2 = jph ? 0 : this.wbJPChapterGold[jpc], jch.wbWarzone = "jp", jch.wbPlaceholder = !jph;
+              jph ? this.wbJPChapterPrices[jpc] : 0, jph ? ((y.wbJPProgress()[jpc + 1] || {}).state || 0) : 1, !1, !1, this, !jph);
+          jch.money2 = jph ? this.wbJPChapterGold[jpc] : 0, jch.wbWarzone = "jp", jch.wbPlaceholder = !jph;
           this.__wbJPChapters.push(jch)
         }
         this.wbInitCampaignTabs();
@@ -22533,7 +22540,7 @@ s.showTaskInfo = function() {
         var o = 0 === e.chapterIndex && y.storage.missionCfg[9] && y.storage.missionCfg[9].curGate >= 12;
         for (var i = wbProg[e.chapterIndex] || { curGate: 1 }, s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
           var r = this.itemArr[n];
-          // 第零章：gate1（教学）免费；gate2/gate3（阅兵关）需通关第9章第12关；超出本章关数的按钮隐藏
+          // 第零章：gate1（教学）免费；gate2/gate3（阅兵关）需通关第8章第12关（存档 index9，隐藏第六章后显示为第八章）；超出本章关数的按钮隐藏
           if (0 === e.chapterIndex && n >= 1 && n <= 2 && n < s) r.visible = !0, r.lock = o ? !1 : !0;
           else {
             n < s ? (r.visible = !0, r.lock = n < i.curGate ? !1 : !0) : r.visible = !1
@@ -22569,7 +22576,7 @@ s.showTaskInfo = function() {
       }, s.onGameStart = function(t) {
         if (null == $n.instance.selItem) return b.showMessage("没有战机可出战，请先购买战机！"), void 0;
         var e = t.currentTarget;
-        return e.getLock() ? (0 === this.constructor.chapterIndex && e.index >= 2 ? b.showMessage("通关第9章第12关后解锁该关卡！") : b.showMessage("需要开启前面的章节！"), void 0) : (this.mapIdx = e.index, _e.onMobile ? (t.stopPropagation(), this.startBtn.visible = !0, this.startBtn.x = e.x + 61, this.startBtn.y = e.y + 62, void 0) : (this.loadGame(t), void 0))
+        return e.getLock() ? (0 === this.constructor.chapterIndex && e.index >= 2 ? b.showMessage("通关第8章第12关后解锁该关卡！") : b.showMessage("需要开启前面的章节！"), void 0) : (this.mapIdx = e.index, _e.onMobile ? (t.stopPropagation(), this.startBtn.visible = !0, this.startBtn.x = e.x + 61, this.startBtn.y = e.y + 62, void 0) : (this.loadGame(t), void 0))
       }, s.loadGame = function() {
         var t = e.getGateId(e.chapterIndex, this.mapIdx),
           i = y.getMissionByID(t),
@@ -23354,6 +23361,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.9.3\n　· 修正训练场关卡提示章节编号，隐藏赤日沉旗未开放章节的花费",
           "v1.9.2\n　· 修复训练场第 4~8 关无法顺序解锁的问题",
           "v1.9.1\n　· 修复英日部分战机机动时贴图缺失、动画卡顿的问题\n　· 优化关卡结算表现，修复结算后偶发黑屏无法返回的问题",
           "v1.9.0\n　· 赤日沉旗第一章开放测试，共 12 关，进度独立；欢迎反馈关卡难度与体验\n　· 补充语音播报：研发、购买、出售、技能、改造、结算等\n　· 新增设置面板，可分别调整主界面音乐、语音与局内音乐",
