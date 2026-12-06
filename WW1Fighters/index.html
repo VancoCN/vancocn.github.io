@@ -1888,7 +1888,8 @@ var Laya = window.Laya = function(t) {
         i.stage.addChild(t.layer), i.stage.addChild($n.instance), $n.instance.visible = !1, i.stage.addChild(t.infoLayer)
       }, t.registerWindow = function() {}, t.showWindow = function(e) {
         var i = t.wndMap[e];
-        return null == i && (i = new e, t.wndMap[e] = i), $n.instance.visible = i instanceof com.ocean.ui.StartUI || i instanceof com.ocean.ui.RemakeUI || i instanceof com.ocean.ui.MissionUI ? !0 : !1, t.layer.removeChildren(), t.layer.addChild(i), i
+        return null == i && (i = new e, t.wndMap[e] = i), $n.instance.visible = i instanceof com.ocean.ui.StartUI || i instanceof com.ocean.ui.RemakeUI || i instanceof com.ocean.ui.MissionUI ? !0 : !1,
+          i.wbSyncChapterStates && i.wbSyncChapterStates(), t.layer.removeChildren(), t.layer.addChild(i), i
       }, t.closeAllWindow = function() {
         t.layer.removeChildren()
       }, t.popUpDialog = function(e, i, s) {
@@ -20682,7 +20683,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.3",
+        window.WB_VERSION = window.WB_VERSION || "1.9.4",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -22518,6 +22519,24 @@ s.showTaskInfo = function() {
         this.chapterList.array = vis;
         this.chapterList.refresh && this.chapterList.refresh();
         this.wbChUpdateBar && this.wbChUpdateBar()
+      }, s.wbSyncChapterStates = function() {
+        // 章节卡是 UIManager.wndMap 里缓存的 MissionUI 构造时读存档生成的；
+        // 章节全解/导入存档/序列码都会改存档里的 state，必须重新同步，否则卡片仍显示花币购买
+        var all = this.__wbAllChapters || [], mc = (y.storage && y.storage.missionCfg) || [];
+        for (var i = 0; i < all.length; i++) {
+          var c = all[i], st = (mc[c.index] || {}).state;
+          if (c && !c.wbPlaceholder && st !== undefined && st !== null) c.state = st;
+        }
+        var jps = this.__wbJPChapters || [], jp = y.wbJPProgress();
+        for (var j = 0; j < jps.length; j++) {
+          var jc = jps[j], js = (jp[jc.index] || {}).state;
+          if (jc.wbPlaceholder) jc.state = 1; // 占位章节强制锁住，作弊/全解锁存档也不开放
+          else if (js !== undefined && js !== null) jc.state = js;
+        }
+        this.wbRefreshChapterList && this.wbRefreshChapterList();
+        var vis = this.wbCampaignChapters ? this.wbCampaignChapters() : [];
+        if (vis.length && vis.indexOf(this.lastSel) < 0) this.setSelectChapter(vis[0]);
+        else this.lastSel && this.setSelectChapter(this.lastSel)
       }, s.setSelectChapter = function(t) {
         e.chapterIndex = t.index, e.wbWarzone = t.wbWarzone || "us", null != this.lastSel && (this.lastSel.selected = !1), this.lastSel = t, this.lastSel.selected = !0, this.chapterList.refresh();
         // 英&日战区占位章节：只展示章节名，关卡网格全隐藏，右侧给「暂未更新」提示，不读任何关卡配置
@@ -23361,6 +23380,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.9.4\n　· 修复「章节全解」后章节仍需花币购买的问题",
           "v1.9.3\n　· 修正训练场关卡提示章节编号，隐藏赤日沉旗未开放章节的花费",
           "v1.9.2\n　· 修复训练场第 4~8 关无法顺序解锁的问题",
           "v1.9.1\n　· 修复英日部分战机机动时贴图缺失、动画卡顿的问题\n　· 优化关卡结算表现，修复结算后偶发黑屏无法返回的问题",
@@ -23456,14 +23476,7 @@ s.showTaskInfo = function() {
         }
         y.saveData();
         var mi = b.wndMap[com.ocean.ui.MissionUI];
-        if (mi && mi.chapterList) {
-          for (var s = 0; s < mi.chapterList.array.length; s++) {
-            var item = mi.chapterList.array[s];
-            var wbP = "jp" === item.wbWarzone ? y.wbJPProgress() : t.missionCfg;
-            item.state = (wbP[item.index] || {}).state || 0
-          }
-          mi.refresh()
-        }
+        mi && mi.wbSyncChapterStates && mi.wbSyncChapterStates()
       }, s.placeTwoPlayerBtn = function() {
         // 「双人/单人模式」按钮：挂在左侧功能按钮串里，放在「帮助说明」正上方。
         // （原来锚在「导出存档」上，但导出/导入已移入飞行员档案并隐藏，那个位置现在会跟「广告奖励」叠在一起）
@@ -24137,7 +24150,12 @@ s.showTaskInfo = function() {
             var e = y.storage, jpp = y.wbJPProgress();
             e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_jpProgBak && (e.__wbJPProgress = e.__wb_jpProgBak), e.__wb_chapterOn = !1) : (e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.__wb_jpProgBak = JSON.parse(JSON.stringify(jpp)), e.missionCfg.forEach(function(it) {
               it.state = 0, it.curGate = 12
-            }), jpp.forEach(function(it) { it.state = 0, it.curGate = 12 }), e.__wb_chapterOn = !0), y.saveData(), t && t()
+            }), jpp.forEach(function(it) { it.state = 0, it.curGate = 12 }), e.__wb_chapterOn = !0), y.saveData(),
+            // 作弊菜单里切换后立刻刷新缓存的章节卡（否则要重新进游戏才生效，章节仍显示要花钱）
+            (function() {
+              var mi = b.wndMap[com.ocean.ui.MissionUI];
+              mi && mi.wbSyncChapterStates && mi.wbSyncChapterStates()
+            })(), t && t()
           })
         }, s.toggleMoney = function(t) {
           y.wbCheatGate(function() {
