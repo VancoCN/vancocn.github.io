@@ -658,7 +658,7 @@ var Laya = window.Laya = function(t) {
         }, {
           state: 2,
           curGate: 1
-        }]
+        }], this.__wbPass812 = 0
       }
       return n(t, "com.ocean.data.SaveData"), t
     }(),
@@ -1151,6 +1151,8 @@ var Laya = window.Laya = function(t) {
           curGate: 1
         }),
         t.wbMigrateSave(),
+        // 8-12（gateIndex 108）通关标记：老存档按 index9 curGate>=12 回填为 1，兼容旧档；新档默认 0
+        null == t.storage.__wbPass812 && (t.storage.__wbPass812 = t.storage.missionCfg && t.storage.missionCfg[9] && t.storage.missionCfg[9].curGate >= 12 ? 1 : 0),
         t.storage.missionCfg && t.storage.missionCfg[9] && t.storage.missionCfg[9].curGate >= 12 && (t.storage.__wb_testUnlocked = !0),
         // 飞行员档案：老存档补默认值（老档读不到历史统计，但从当前开始继续累计）
         null == t.storage.createTime && (t.storage.createTime = 0), null == t.storage.pilotName && (t.storage.pilotName = "飞行员"), null == t.storage.killCount && (t.storage.killCount = 0), null == t.storage.assistCount && (t.storage.assistCount = 0), null == t.storage.crashCount && (t.storage.crashCount = 0), null == t.storage.buildingCount && (t.storage.buildingCount = 0),         null == t.storage.flyTime && (t.storage.flyTime = [0, 0, 0, 0]), null == t.storage.__wbAch && (t.storage.__wbAch = {}),
@@ -20683,7 +20685,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.4",
+        window.WB_VERSION = window.WB_VERSION || "1.9.5",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -22556,7 +22558,8 @@ s.showTaskInfo = function() {
         }
         this.wbIntelTxt && (this.wbIntelTxt.visible = !1);
         var wbProg = "jp" === e.wbWarzone ? y.wbJPProgress() : y.storage.missionCfg;
-        var o = 0 === e.chapterIndex && y.storage.missionCfg[9] && y.storage.missionCfg[9].curGate >= 12;
+        // 训练场第2/3关：直接查 8-12（gateIndex 108）通关标记，不再依赖可被作弊/迁移污染的 curGate
+        var o = 0 === e.chapterIndex && 1 === y.storage.__wbPass812;
         for (var i = wbProg[e.chapterIndex] || { curGate: 1 }, s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
           var r = this.itemArr[n];
           // 第零章：gate1（教学）免费；gate2/gate3（阅兵关）需通关第8章第12关（存档 index9，隐藏第六章后显示为第八章）；超出本章关数的按钮隐藏
@@ -23380,6 +23383,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.9.5\n　· 数据安全性修复",
           "v1.9.4\n　· 修复「章节全解」后章节仍需花币购买的问题",
           "v1.9.3\n　· 修正训练场关卡提示章节编号，隐藏赤日沉旗未开放章节的花费",
           "v1.9.2\n　· 修复训练场第 4~8 关无法顺序解锁的问题",
@@ -23464,10 +23468,11 @@ s.showTaskInfo = function() {
       }, s.onChapterClick = function() {
         var t = y.storage;
         if (t.__wb_chapterOn) {
-          t.missionCfg = t.__wb_chapterBak, t.__wb_jpProgBak && (t.__wbJPProgress = t.__wb_jpProgBak), t.__wb_chapterOn = !1, this.chapterBtn.label = "章节全解"
+          t.missionCfg = t.__wb_chapterBak, t.__wb_jpProgBak && (t.__wbJPProgress = t.__wb_jpProgBak), t.__wbPass812 = null == t.__wbPass812Bak ? t.__wbPass812 : t.__wbPass812Bak, t.__wb_chapterOn = !1, this.chapterBtn.label = "章节全解"
         } else {
           t.__wb_chapterBak = JSON.parse(JSON.stringify(t.missionCfg));
           t.__wb_jpProgBak = JSON.parse(JSON.stringify(y.wbJPProgress()));
+          t.__wbPass812Bak = t.__wbPass812, t.__wbPass812 = 1; // 全解时训练场第2/3关也解锁
           for (var i = 0; i < t.missionCfg.length; i++) {
             t.missionCfg[i].state = 0, t.missionCfg[i].curGate = 12
           }
@@ -23527,6 +23532,8 @@ s.showTaskInfo = function() {
             fly: (t.flyTime || [0, 0, 0, 0]).slice(0, 4),
             // 作弊标记：用过作弊的存档永久关闭成就（导出/导入后同样保持）
             cheat: t.__wbCheat ? 1 : 0,
+            // 8-12（gateIndex 108）通关标记：训练场第2/3关解锁依据；老存档码无此字段时按冒进的 index9 回填
+            p812: 1 === t.__wbPass812 ? 1 : 0,
             // 音效设置：三项开关 + 三项音量（v1.9.0 老 8 段码仍可导入）；老存档码没有 snd 时保持默认
             snd: (function() { var a = y.wbAudioGet(); return [a.main ? 1 : 0, a.voice ? 1 : 0, a.battle ? 1 : 0, a.mainVol, a.voiceVol, a.battleVol] })(),
             // 飞行员精通技能（v1.6.0）：解锁标记 + 各技能等级
@@ -23666,6 +23673,8 @@ s.showTaskInfo = function() {
           e.__wbAudio = wa2, y.wbAudioApply();
         }
         for (i = 0; i < e.missionCfg.length && i < t.mission.length; i++) e.missionCfg[i].state = t.mission[i][0], e.missionCfg[i].curGate = t.mission[i][1];
+        // 8-12 通关标记：码里有 p812 用它；老码没有则按 index9 curGate>=12 回填，避免老档训练场被锁死
+        e.__wbPass812 = 1 === t.p812 ? 1 : (e.missionCfg && e.missionCfg[9] && e.missionCfg[9].curGate >= 12 ? 1 : 0);
         // 赤日沉旗进度：老存档码没有 jpm 时保持新档默认，不串档
         if (t.jpm && t.jpm.length) {
           var jpProg = y.wbJPProgress();
@@ -24148,7 +24157,7 @@ s.showTaskInfo = function() {
         s.toggleChapter = function(t) {
           y.wbCheatGate(function() {
             var e = y.storage, jpp = y.wbJPProgress();
-            e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_jpProgBak && (e.__wbJPProgress = e.__wb_jpProgBak), e.__wb_chapterOn = !1) : (e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.__wb_jpProgBak = JSON.parse(JSON.stringify(jpp)), e.missionCfg.forEach(function(it) {
+            e.__wb_chapterOn ? (e.missionCfg = e.__wb_chapterBak || e.missionCfg, e.__wb_jpProgBak && (e.__wbJPProgress = e.__wb_jpProgBak), e.__wbPass812 = null == e.__wbPass812Bak ? e.__wbPass812 : e.__wbPass812Bak, e.__wb_chapterOn = !1) : (e.__wbPass812Bak = e.__wbPass812, e.__wbPass812 = 1, e.__wb_chapterBak = JSON.parse(JSON.stringify(e.missionCfg)), e.__wb_jpProgBak = JSON.parse(JSON.stringify(jpp)), e.missionCfg.forEach(function(it) {
               it.state = 0, it.curGate = 12
             }), jpp.forEach(function(it) { it.state = 0, it.curGate = 12 }), e.__wb_chapterOn = !0), y.saveData(),
             // 作弊菜单里切换后立刻刷新缓存的章节卡（否则要重新进游戏才生效，章节仍显示要花钱）
@@ -24584,6 +24593,8 @@ s.showTaskInfo = function() {
         var n = !1;
         // wbFailPass（6-8 黑星期四）：剧情关失败也算放行，照样解锁下一关
         if (s || t && t.missionCfg && "1" == t.missionCfg.wbFailPass) {
+          // 8-12（gateIndex 108）通关标记：这是训练场第2/3关与测试飞机的唯一解锁依据，通关那一刻写 1
+          s && 108 === t.gateIndex && (y.storage.__wbPass812 = 1);
           var r = $n.instance.selID,
             a = y.getHangarData(r);
           n = a ? a.bDouble : !1, a && (a.bDouble = !1);
