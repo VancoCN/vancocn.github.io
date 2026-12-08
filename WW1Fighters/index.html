@@ -1073,6 +1073,8 @@ var Laya = window.Laya = function(t) {
         // Fix5：Fix4 的第一版没检查前置、无条件写成 1，导致「前面的没研发、后面的直接能研发」；
         // 已经跑过 Fix4 的存档再按依赖链纠一次。
         !t.storage.__wbGoldColFix5 && (t.storage.__wbGoldColFix5 = !0, t.wbFixFalseGold(t.storage));
+        // 金币机出售回归：历史存档里金币机卖掉后被写成 state 2（银币购买态），纠正回 state 3
+        t.wbRepairGoldPlaneStates(t.storage);
         // 测试页签纠偏（v1.4.1）：Bf109(plane51) / Fw190(plane52) 是可正常研发的德系机，
         // 老存档若还在测试列表里，一次性移除；已买进机库的保留不动。
         !t.storage.__wbTestPlaneFix && (t.storage.__wbTestPlaneFix = !0,
@@ -1258,6 +1260,28 @@ var Laya = window.Laya = function(t) {
       }, t.wbSellPrice = function(e) {
         if (!e) return 0;
         return t.wbIsTestPlane(e.id) ? 2000 + 500 * ((parseInt(e.level) || 1) - 1) : Math.floor((Number(e.price) || 0) / 5)
+      },
+      // 金币战机（state 3 金币直购）：出售后必须回到 state 3 并退金币，
+      // 不能按银币机那样写成 state 2，否则再次购买会变成银币购买。
+      t.wbGoldPlaneIds = ["plane13", "plane34", "plane35", "plane59", "plane67", "plane71", "plane75"],
+      t.wbIsGoldPlane = function(e) {
+        if (!e) return !1;
+        return t.wbGoldPlaneIds.indexOf(e.id || e) >= 0
+      }, t.wbGoldSellPrice = function(e) {
+        return Math.floor((Number(e && e.price) || 0) / 500)
+      }, t.wbRepairGoldPlaneStates = function(st) {
+        if (!st) return;
+        var owned = st.garageList || [], trees = ["americaTree", "germanTree", "britainTree", "japanTree"];
+        for (var k = 0; k < trees.length; k++) {
+          var arr = st[trees[k]] || [];
+          for (var i = 0; i < arr.length; i++) {
+            var node = arr[i];
+            if (!node || t.wbGoldPlaneIds.indexOf(node.id) < 0 || 2 !== node.state) continue;
+            var inGarage = !1;
+            for (var j = 0; j < owned.length; j++) if (owned[j] && owned[j].id === node.id) { inGarage = !0; break }
+            inGarage || (node.state = 3)
+          }
+        }
       },
       // ========== 伪金币机纠偏（2026-12-01）==========
       // 这 4 架配置 needExp>0（本该军功研发），历史迁移却写成金币直购 state 3。
@@ -20685,7 +20709,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.9.6",
+        window.WB_VERSION = window.WB_VERSION || "1.10.0",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21927,6 +21951,18 @@ s.showTaskInfo = function() {
             if (best) this.itemArr[best.i].pushNextItem(this.itemArr[ch.i]), this._links.push({f: best.i, t: ch.i})
           }
         }
+        // 读取存档时按依赖链回补：前置已研发(2)/已拥有(4) 的后继应可直接研发，
+        // 否则初始赠送的剑鱼(state 4) 后面的无畏/飓风仍是 state 0，误报「尚未达到研发条件」。
+        // 只把 0 改成 1，不动 2/3/4；按 id 查找，避免老存档顺序不一致。
+        var wbSyncMap = {};
+        for (var wbs = 0; wbs < this._tree.length; wbs++) wbSyncMap[this._tree[wbs].id] = this._tree[wbs];
+        var wbSyncChanged = !1;
+        for (var wbl = 0; wbl < this._links.length; wbl++) {
+          var wbFrom = wbSyncMap[this._layout[this._links[wbl].f].id],
+            wbTo = wbSyncMap[this._layout[this._links[wbl].t].id];
+          if (wbFrom && wbTo && wbFrom.state >= 2 && 0 === wbTo.state) wbTo.state = 1, wbSyncChanged = !0
+        }
+        wbSyncChanged && y.saveData();
         // ---- 连线：原版「直角折线」风格（横 + 竖，不用斜线）----
         // 几何完全照抄原版美系树（格子 206 宽，中心 x+103；线宽 9，横线高 3）：
         //   同列      ：竖线 x=列+100, y=父格底-3, h=子格顶-父格底+11（原版 line12/line35）
@@ -22558,12 +22594,14 @@ s.showTaskInfo = function() {
         }
         this.wbIntelTxt && (this.wbIntelTxt.visible = !1);
         var wbProg = "jp" === e.wbWarzone ? y.wbJPProgress() : y.storage.missionCfg;
-        // 训练场第2/3关：直接查 8-12（gateIndex 108）通关标记，不再依赖可被作弊/迁移污染的 curGate
+        // 训练场：通关怒海坚城 8-12（gateIndex 108，__wbPass812=1）后直接解锁全部 8 关
         var o = 0 === e.chapterIndex && 1 === y.storage.__wbPass812;
         for (var i = wbProg[e.chapterIndex] || { curGate: 1 }, s = e.gateCount(e.chapterIndex), n = 0; n < this.itemArr.length; n++) {
           var r = this.itemArr[n];
-          // 第零章：gate1（教学）免费；gate2/gate3（阅兵关）需通关第8章第12关（存档 index9，隐藏第六章后显示为第八章）；超出本章关数的按钮隐藏
-          if (0 === e.chapterIndex && n >= 1 && n <= 2 && n < s) r.visible = !0, r.lock = o ? !1 : !0;
+          // 8-12 通关：第零章 8 关全部解锁；否则 gate2/gate3 仍锁定，其余按 curGate 逐关推进；超出关数的按钮隐藏
+          if (o) {
+            n < s ? (r.visible = !0, r.lock = !1) : r.visible = !1
+          } else if (0 === e.chapterIndex && n >= 1 && n <= 2 && n < s) r.visible = !0, r.lock = !0;
           else {
             n < s ? (r.visible = !0, r.lock = n < i.curGate ? !1 : !0) : r.visible = !1
           }
@@ -23383,6 +23421,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.10.0\n　· 还原英日战机数据，优化训练场解锁与金币机交易",
           "v1.9.6\n　· 修复训练场解锁异常",
           "v1.9.5\n　· 数据安全性修复",
           "v1.9.4\n　· 修复「章节全解」后章节仍需花币购买的问题",
@@ -23426,8 +23465,9 @@ s.showTaskInfo = function() {
         this.changelogPanel = this.changelogBox = this.__wbChangelogView = this.__wbChangelogText = null
       }, s.onSellBtnClick = function() {
         var t = this,
-          sell = y.wbSellPrice(this.curXML),
-          e = "是否要卖掉 " + this.curXML.name + "\n售价: " + sell + "银币",
+          gold = y.wbIsGoldPlane(this.curXML),
+          sell = gold ? y.wbGoldSellPrice(this.curXML) : y.wbSellPrice(this.curXML),
+          e = "是否要卖掉 " + this.curXML.name + "\n售价: " + sell + (gold ? "金币" : "银币"),
           i = new ur(e);
         b.popUpDialog(i), i.confirmHandle = _.create(this, function() {
           for (var e = y.storage.garageList, i = 0; i < e.length; i++)
@@ -23435,8 +23475,8 @@ s.showTaskInfo = function() {
               e.splice(i, 1);
               break
             }
-          y.wbSetPlaneState(t.curXML, 2);
-          y.storage.silver += sell, $n.instance.removeCurItem(), y.saveData(), 0 == e.length && (t.sellBtn.visible = !1, t.showMc.skin = "", t.nameTxt.text = "", t.typeTxt.text = "", t.lvlTxt.text = "", t.propTxt.text = "", t.valueTxt.text = ""), y.wbSfx("sell")
+          y.wbSetPlaneState(t.curXML, gold ? 3 : 2);
+          gold ? (y.storage.gold += sell) : (y.storage.silver += sell), $n.instance.removeCurItem(), y.saveData(), 0 == e.length && (t.sellBtn.visible = !1, t.showMc.skin = "", t.nameTxt.text = "", t.typeTxt.text = "", t.lvlTxt.text = "", t.propTxt.text = "", t.valueTxt.text = ""), y.wbSfx("sell")
         })
       }, s.decideAdsState = function() {
         var t = this;
@@ -23641,6 +23681,8 @@ s.showTaskInfo = function() {
           return e
         };
         t.usa && t.usa.length && (e.americaTree = n(t.usa)), t.ger && t.ger.length && (e.germanTree = n(t.ger)), t.uk && t.uk.length && (e.britainTree = n(t.uk)), t.jp && t.jp.length && (e.japanTree = n(t.jp));
+        // 金币机出售回归：导入的存档里若是 state 2，纠正回金币购买态，避免再买变银币
+        y.wbRepairGoldPlaneStates(e);
         // 飞行员档案：老存档没有这些字段 -> 取默认值（历史统计读不到，但从当前开始继续累计）
         // 飞行员档案：老存档没有这些字段 -> 取默认值（历史统计读不到，但从当前开始继续累计）
         e.pilotName = "string" == typeof t.name && t.name ? t.name : "飞行员", e.createTime = t.ctime > 0 ? t.ctime : 0, e.killCount = t.kill || 0, e.assistCount = t.asst || 0, e.crashCount = t.crash || 0, e.buildingCount = t.bld || 0, e.flyTime = t.fly && t.fly.length ? t.fly.slice(0, 4) : [0, 0, 0, 0];
