@@ -11384,6 +11384,17 @@
             "ai": "none",
             "difficulty": "0.3",
             "bEnemy": "true"
+          },
+          {
+            "id": "f3",
+            "typeId": "ship2",
+            "x": "2688",
+            "y": "2432",
+            "dir": "-90",
+            "ai": "none",
+            "difficulty": "0.3",
+            "bEnemy": "false",
+            "hp": "2000"
           }
         ]
       },
@@ -11422,13 +11433,14 @@
           },
           {
             "id": "f1",
-            "typeId": "plane7",
+            "typeId": "plane63",
             "x": "480",
             "y": "2784",
             "dir": "-45",
             "ai": "none",
             "difficulty": "0.5",
-            "bEnemy": "false"
+            "bEnemy": "false",
+            "hp": "1000"
           }
         ]
       },
@@ -12001,6 +12013,969 @@
             "ai": "cruise",
             "path": "4224,4224 3200,3200 4224,4224 4224,4224",
             "difficulty": "0.2"
+          }
+        ]
+      },
+      {
+        "id": "145",
+        "src": "map14",
+        "templet": "templet1",
+        "name": "空域警戒",
+        "goal": "击落2架敌战斗机",
+        "desc": "舰队刚开进敌控海域，敌人的战斗机就出来试探了，先上去把他们赶回去",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "450",
+        "honor": "46",
+        "bornPos": "1248,3360",
+        "bornDir": "-90",
+        "cloudNum": "10",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "1",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "2",
+        "suggest": "战斗机/攻击机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane69",
+            "x": "3168",
+            "y": "3168",
+            "ai": "cruise",
+            "path": "3168,3168 672,672 2400,2400 3168,3168",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "2016",
+            "y": "480",
+            "ai": "cruise",
+            "path": "2016,480 672,1824 2016,480 2016,480",
+            "difficulty": "0.27"
+          }
+        ]
+      },
+      {
+        "id": "146",
+        "src": "map20",
+        "templet": "templet1",
+        "name": "舰载截击",
+        "goal": "击落3架敌战斗机",
+        "desc": "敌人的舰载战斗机正往这边压，防线边上已经能看到机影了，准备大干一场吧",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "480",
+        "honor": "47",
+        "bornPos": "1152,4480",
+        "bornDir": "-90",
+        "cloudNum": "13",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "2",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "3",
+        "suggest": "战斗机/攻击机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane69",
+            "x": "2688",
+            "y": "640",
+            "ai": "cruise",
+            "path": "2688,640 2688,4480 896,2432 2688,640",
+            "difficulty": "0.31"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "3288",
+            "y": "640",
+            "ai": "cruise",
+            "path": "3288,640 2688,4480 896,2432 3288,640",
+            "difficulty": "0.34"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane69",
+            "x": "896",
+            "y": "896",
+            "ai": "cruise",
+            "path": "896,896 1408,2688 896,896 896,896",
+            "difficulty": "0.31"
+          }
+        ]
+      },
+      {
+        "id": "147",
+        "src": "map36",
+        "templet": "templet1",
+        "name": "护航船队",
+        "goal": "保护我方运输舰",
+        "desc": "我们有一艘运输舰要穿过敌人的封锁线，跟紧它，把靠近的敌机都赶走",
+        "taskType": "protect",
+        "limitTime": "120",
+        "prize": "500",
+        "honor": "52",
+        "bornPos": "896,4480",
+        "bornDir": "-90",
+        "cloudNum": "16",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "3",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "1",
+        "suggest": "战斗机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "ship3",
+            "x": "4224",
+            "y": "3456",
+            "bEnemy": "false",
+            "ai": "none",
+            "dir": "-90",
+            "hp": "3500",
+            "wbTask": "1"
+          },
+          {
+            "id": "e1",
+            "typeId": "plane69",
+            "x": "896",
+            "y": "896",
+            "ai": "cruise",
+            "path": "896,896 4224,4224 1408,2688 896,896",
+            "difficulty": "0.20"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane77",
+            "x": "1496",
+            "y": "896",
+            "ai": "cruise",
+            "path": "1496,896 4224,4224 1408,2688 1496,896",
+            "difficulty": "0.22"
+          },
+          {
+            "id": "f3",
+            "typeId": "ship2",
+            "x": "3968",
+            "y": "3456",
+            "dir": "-90",
+            "ai": "none",
+            "difficulty": "0.3",
+            "bEnemy": "false",
+            "hp": "2400"
+          }
+        ]
+      },
+      {
+        "id": "148",
+        "src": "map19",
+        "templet": "templet1",
+        "name": "摧毁雷达站",
+        "goal": "摧毁3处地面目标",
+        "desc": "敌人的雷达站一直在给空袭指路，先把这三处地面目标端掉，舰队才好行动",
+        "taskType": "wbFacility",
+        "limitTime": "300",
+        "prize": "530",
+        "honor": "50",
+        "bornPos": "896,3456",
+        "bornDir": "-90",
+        "cloudNum": "19",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "4",
+        "warzone": "jp",
+        "param1": "efac1,efac2,efac3",
+        "param2": "3",
+        "suggest": "攻击机/轰炸机",
+        "object": [
+          {
+            "id": "efac1",
+            "typeId": "tower3",
+            "x": "1408",
+            "y": "2944",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1600",
+            "wbTask": "1"
+          },
+          {
+            "id": "efac2",
+            "typeId": "tower2",
+            "x": "2944",
+            "y": "896",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1600",
+            "wbTask": "1"
+          },
+          {
+            "id": "efac3",
+            "typeId": "tower3",
+            "x": "3200",
+            "y": "1152",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1600",
+            "wbTask": "1"
+          },
+          {
+            "id": "e1",
+            "typeId": "plane69",
+            "x": "4224",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4224,4224 896,896 3200,3200 4224,4224",
+            "difficulty": "0.2"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane72",
+            "x": "640",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "640,2688 2688,896 640,2688 640,2688",
+            "difficulty": "0.2"
+          },
+          {
+            "id": "e3",
+            "typeId": "plane69",
+            "x": "2016",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "2016,2016 896,896 4224,4224 2016,2016",
+            "difficulty": "0.22"
+          },
+          {
+            "id": "e4",
+            "typeId": "plane72",
+            "x": "3360",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "3360,2016 2016,480 3168,3168 3360,2016",
+            "difficulty": "0.22"
+          }
+        ]
+      },
+      {
+        "id": "149",
+        "src": "map18",
+        "templet": "templet1",
+        "name": "低空拦截",
+        "goal": "击落5架敌攻击机",
+        "desc": "敌人的攻击机贴着海面摸过来了，别让他们靠近舰队，全部拦下来",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "560",
+        "honor": "54",
+        "bornPos": "896,4480",
+        "bornDir": "-90",
+        "cloudNum": "22",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "5",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "5",
+        "suggest": "战斗机/攻击机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane77",
+            "x": "640",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "640,2688 4480,2688 2688,896 640,2688",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane77",
+            "x": "1240",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "1240,2688 4480,2688 2688,896 1240,2688",
+            "difficulty": "0.3"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane78",
+            "x": "4224",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4224,4224 3200,3200 4224,4224 4224,4224",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane78",
+            "x": "4824",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4824,4224 3200,3200 4224,4224 4824,4224",
+            "difficulty": "0.3"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane78",
+            "x": "4224",
+            "y": "896",
+            "ai": "cruise",
+            "path": "4224,896 4224,896 896,4224 4224,896",
+            "difficulty": "0.27"
+          }
+        ]
+      },
+      {
+        "id": "150",
+        "src": "map20",
+        "templet": "templet1",
+        "name": "编队混战",
+        "goal": "击落7架敌战斗机",
+        "desc": "这一波来的是成建制的敌战斗机编队，盟军战机已经迎上去了，跟上他们一起打",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "590",
+        "honor": "56",
+        "bornPos": "1152,4480",
+        "bornDir": "-90",
+        "cloudNum": "10",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "6",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "7",
+        "suggest": "战斗机/攻击机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane69",
+            "x": "4224",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4224,4224 896,896 3200,3200 4224,4224",
+            "difficulty": "0.29"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "4824",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4824,4224 896,896 3200,3200 4824,4224",
+            "difficulty": "0.32"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "2688",
+            "y": "640",
+            "ai": "cruise",
+            "path": "2688,640 896,2432 2688,640 2688,640",
+            "difficulty": "0.29"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane69",
+            "x": "3288",
+            "y": "640",
+            "ai": "cruise",
+            "path": "3288,640 896,2432 2688,640 3288,640",
+            "difficulty": "0.32"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "4480",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "4480,2688 4480,2688 640,2688 4480,2688",
+            "difficulty": "0.29"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "4860",
+            "y": "3328",
+            "ai": "cruise",
+            "path": "4860,3328 4480,2688 640,2688 4860,3328",
+            "difficulty": "0.32"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "640",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "640,2688 4480,2688 2688,896 640,2688",
+            "difficulty": "0.29"
+          }
+        ]
+      },
+      {
+        "id": "151",
+        "src": "map16",
+        "templet": "templet1",
+        "name": "拔除高炮阵地",
+        "goal": "摧毁3处地面目标",
+        "desc": "岸上的高炮把低空航线封得死死的，还分成了三处，咱们一处一处敲掉",
+        "taskType": "wbFacility",
+        "limitTime": "300",
+        "prize": "630",
+        "honor": "60",
+        "bornPos": "672,3360",
+        "bornDir": "-90",
+        "cloudNum": "13",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "7",
+        "warzone": "jp",
+        "param1": "efac1,efac2,efac3",
+        "param2": "3",
+        "suggest": "攻击机/轰炸机",
+        "object": [
+          {
+            "id": "efac1",
+            "typeId": "flak2",
+            "x": "1440",
+            "y": "2016",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1600",
+            "wbTask": "1"
+          },
+          {
+            "id": "efac2",
+            "typeId": "flak3",
+            "x": "1824",
+            "y": "2784",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1600",
+            "wbTask": "1"
+          },
+          {
+            "id": "efac3",
+            "typeId": "flak2",
+            "x": "1248",
+            "y": "3360",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1600",
+            "wbTask": "1"
+          },
+          {
+            "id": "e1",
+            "typeId": "plane69",
+            "x": "3168",
+            "y": "672",
+            "ai": "cruise",
+            "path": "3168,672 672,3168 2976,1824 3168,672",
+            "difficulty": "0.21"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane72",
+            "x": "3580",
+            "y": "1312",
+            "ai": "cruise",
+            "path": "3580,1312 672,3168 2976,1824 3580,1312",
+            "difficulty": "0.25"
+          },
+          {
+            "id": "e3",
+            "typeId": "plane72",
+            "x": "672",
+            "y": "672",
+            "ai": "cruise",
+            "path": "672,672 1056,2016 672,672 672,672",
+            "difficulty": "0.21"
+          },
+          {
+            "id": "e4",
+            "typeId": "plane78",
+            "x": "2016",
+            "y": "480",
+            "ai": "cruise",
+            "path": "2016,480 2016,480 2016,3360 2016,480",
+            "difficulty": "0.21"
+          }
+        ]
+      },
+      {
+        "id": "152",
+        "src": "map14",
+        "templet": "templet1",
+        "name": "试飞拦截",
+        "goal": "击落1架敌轰炸机",
+        "desc": "敌人的一种新轰炸机出来试飞了，你去会会它，把第一手资料带回来",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "660",
+        "honor": "64",
+        "bornPos": "1248,3360",
+        "bornDir": "-90",
+        "cloudNum": "16",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "8",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "1",
+        "suggest": "战斗机/攻击机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane81",
+            "x": "2640",
+            "y": "672",
+            "ai": "cruise",
+            "path": "2640,672 3168,1200 3360,2016 3168,2640 2640,3168 1920,3360 1200,3168 672,2640 480,1920 672,1200 1200,672 1920,480 2640,672",
+            "difficulty": "0.27",
+            "hp": "4000",
+            "wbNoEvade": "1",
+            "wbGun": {
+              "rate": "600",
+              "interval": "2200",
+              "fillTime": "16000",
+              "dmgScale": ".4"
+            }
+          },
+          {
+            "id": "e1",
+            "typeId": "plane69",
+            "x": "2016",
+            "y": "480",
+            "ai": "cruise",
+            "path": "2016,480 2016,3360 672,1824 2016,480",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane69",
+            "x": "3256",
+            "y": "1120",
+            "ai": "cruise",
+            "path": "3256,1120 2016,3360 672,1824 2616,480",
+            "difficulty": "0.3"
+          },
+          {
+            "id": "e3",
+            "typeId": "plane72",
+            "x": "480",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "480,2016 2016,672 480,2016 480,2016",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "e4",
+            "typeId": "plane78",
+            "x": "3360",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "3360,2016 3360,2016 480,2016 3360,2016",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "f1",
+            "typeId": "plane55",
+            "x": "1500",
+            "y": "3360",
+            "bEnemy": "false",
+            "ai": "cruise",
+            "dir": "-90",
+            "hp": "1200"
+          }
+        ]
+      },
+      {
+        "id": "153",
+        "src": "map21",
+        "templet": "templet1",
+        "name": "空运通道",
+        "goal": "保护我方轰炸机一分钟",
+        "desc": "我们的一架惠灵顿轰炸机要穿过敌人空域，护着它，把沿途的敌机清干净",
+        "taskType": "protect",
+        "limitTime": "90",
+        "prize": "680",
+        "honor": "69",
+        "bornPos": "3200,2688",
+        "bornDir": "-90",
+        "cloudNum": "19",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "9",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "1",
+        "suggest": "战斗机",
+        "wbKeepOne": "1",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane65",
+            "x": "3200",
+            "y": "2688",
+            "bEnemy": "false",
+            "ai": "none",
+            "dir": "-90",
+            "hp": "5000",
+            "wbTask": "1"
+          },
+          {
+            "id": "f1",
+            "typeId": "plane55",
+            "x": "3460",
+            "y": "2828",
+            "bEnemy": "false",
+            "ai": "cruise",
+            "dir": "-90"
+          },
+          {
+            "id": "f2",
+            "typeId": "plane55",
+            "x": "2940",
+            "y": "2828",
+            "bEnemy": "false",
+            "ai": "cruise",
+            "dir": "-90"
+          },
+          {
+            "id": "e1",
+            "typeId": "plane69",
+            "x": "4224",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4224,4224 896,896 3200,3200 4224,4224",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane77",
+            "x": "4824",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4824,4224 896,896 3200,3200 4824,4224",
+            "difficulty": "0.3"
+          },
+          {
+            "id": "e3",
+            "typeId": "plane77",
+            "x": "4480",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "4480,2688 2688,4224 4480,2688 4480,2688",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "e4",
+            "typeId": "plane72",
+            "x": "4860",
+            "y": "3328",
+            "ai": "cruise",
+            "path": "4860,3328 2688,4224 4480,2688 4860,3328",
+            "difficulty": "0.3"
+          },
+          {
+            "id": "e5",
+            "typeId": "plane78",
+            "x": "896",
+            "y": "896",
+            "ai": "cruise",
+            "path": "896,896 896,896 4224,4224 896,896",
+            "difficulty": "0.27"
+          },
+          {
+            "id": "e6",
+            "typeId": "plane78",
+            "x": "1496",
+            "y": "896",
+            "ai": "cruise",
+            "path": "1496,896 896,896 4224,4224 1496,896",
+            "difficulty": "0.3"
+          }
+        ]
+      },
+      {
+        "id": "154",
+        "src": "map22",
+        "templet": "templet1",
+        "name": "对海突击",
+        "goal": "击落4架敌攻击机",
+        "desc": "敌人的攻击机分成两拨往舰队冲过来了，别让他们绕到身后，全部打下来",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "710",
+        "honor": "72",
+        "bornPos": "896,4480",
+        "bornDir": "-90",
+        "cloudNum": "22",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "10",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "4",
+        "suggest": "战斗机/攻击机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane78",
+            "x": "4480",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "4480,2688 640,2688 2688,4224 4480,2688",
+            "difficulty": "0.32",
+            "hp": "2700"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane78",
+            "x": "4860",
+            "y": "3328",
+            "ai": "cruise",
+            "path": "4860,3328 640,2688 2688,4224 4860,3328",
+            "difficulty": "0.36",
+            "hp": "2700"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane77",
+            "x": "640",
+            "y": "2688",
+            "ai": "cruise",
+            "path": "640,2688 2688,896 640,2688 640,2688",
+            "difficulty": "0.32",
+            "hp": "1600"
+          },
+          {
+            "id": "c1",
+            "typeId": "plane77",
+            "x": "4224",
+            "y": "4224",
+            "ai": "cruise",
+            "path": "4224,4224 4224,4224 896,896 4224,4224",
+            "difficulty": "0.32",
+            "hp": "1600"
+          }
+        ]
+      },
+      {
+        "id": "155",
+        "src": "map13",
+        "templet": "templet1",
+        "name": "机场设施",
+        "goal": "摧毁机场跑道",
+        "desc": "敌人的前线机场全靠一条跑道撑着，把跑道炸了，他们的飞机就飞不起来",
+        "taskType": "wbFacility",
+        "limitTime": "300",
+        "prize": "730",
+        "honor": "75",
+        "bornPos": "672,3360",
+        "bornDir": "-90",
+        "cloudNum": "10",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "11",
+        "warzone": "jp",
+        "param1": "efac1",
+        "param2": "1",
+        "suggest": "攻击机/轰炸机",
+        "object": [
+          {
+            "id": "efac1",
+            "typeId": "runway",
+            "x": "1824",
+            "y": "288",
+            "ai": "none",
+            "dir": "0",
+            "hp": "8000",
+            "wbTask": "1"
+          },
+          {
+            "id": "efac2",
+            "typeId": "building8",
+            "x": "2400",
+            "y": "288",
+            "ai": "none",
+            "dir": "135",
+            "hp": "2000"
+          },
+          {
+            "id": "efac3",
+            "typeId": "tower3",
+            "x": "1632",
+            "y": "96",
+            "ai": "none",
+            "dir": "135",
+            "hp": "900"
+          },
+          {
+            "id": "e1",
+            "typeId": "plane72",
+            "x": "3168",
+            "y": "672",
+            "ai": "cruise",
+            "path": "3168,672 672,3168 2976,1824 3168,672",
+            "difficulty": "0.32"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane77",
+            "x": "3580",
+            "y": "1312",
+            "ai": "cruise",
+            "path": "3580,1312 672,3168 2976,1824 3580,1312",
+            "difficulty": "0.35"
+          },
+          {
+            "id": "e3",
+            "typeId": "plane69",
+            "x": "480",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "480,2016 2016,672 480,2016 480,2016",
+            "difficulty": "0.32"
+          },
+          {
+            "id": "e4",
+            "typeId": "plane78",
+            "x": "1080",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "1080,2016 2016,672 480,2016 1080,2016",
+            "difficulty": "0.35"
+          },
+          {
+            "id": "e5",
+            "typeId": "plane72",
+            "x": "3360",
+            "y": "2016",
+            "ai": "cruise",
+            "path": "3360,2016 3360,2016 480,2016 3360,2016",
+            "difficulty": "0.32"
+          },
+          {
+            "id": "g1",
+            "typeId": "flak2",
+            "x": "2112",
+            "y": "192",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1400"
+          },
+          {
+            "id": "g2",
+            "typeId": "flak2",
+            "x": "1600",
+            "y": "480",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1400"
+          },
+          {
+            "id": "g3",
+            "typeId": "flak2",
+            "x": "2048",
+            "y": "480",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1400"
+          },
+          {
+            "id": "g4",
+            "typeId": "flak3",
+            "x": "2560",
+            "y": "384",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1000"
+          },
+          {
+            "id": "g5",
+            "typeId": "flak3",
+            "x": "1728",
+            "y": "672",
+            "ai": "none",
+            "dir": "135",
+            "hp": "1000"
+          }
+        ]
+      },
+      {
+        "id": "156",
+        "src": "map16",
+        "templet": "templet1",
+        "name": "王牌决战",
+        "goal": "击落1架敌战斗机王牌",
+        "desc": "敌人的王牌带着三架僚机来了，击落他，这轮攻势也就散了",
+        "taskType": "kill",
+        "limitTime": "0",
+        "prize": "750",
+        "honor": "78",
+        "bornPos": "672,3360",
+        "bornDir": "-90",
+        "cloudNum": "13",
+        "bgMusic": "bgMusic1",
+        "chapter": "2",
+        "gate": "12",
+        "warzone": "jp",
+        "param1": "c1",
+        "param2": "1",
+        "suggest": "战斗机",
+        "object": [
+          {
+            "id": "c1",
+            "typeId": "plane72",
+            "x": "3168",
+            "y": "480",
+            "ai": "cruise",
+            "path": "3168,480 672,480 672,3168 3168,3168 3168,480",
+            "difficulty": "0.82",
+            "hp": "6700",
+            "name": "敌机王牌",
+            "wbTask": "1",
+            "wbGun": {
+              "rate": "100",
+              "interval": "780",
+              "fillTime": "8500",
+              "dmgScale": "1.4"
+            }
+          },
+          {
+            "id": "e1",
+            "typeId": "plane69",
+            "x": "2960",
+            "y": "720",
+            "ai": "cruise",
+            "path": "2960,720 464,720 464,3408 2960,3408 2960,720",
+            "difficulty": "0.42"
+          },
+          {
+            "id": "e2",
+            "typeId": "plane69",
+            "x": "3168",
+            "y": "720",
+            "ai": "cruise",
+            "path": "3168,720 672,720 672,3408 3168,3408 3168,720",
+            "difficulty": "0.44"
+          },
+          {
+            "id": "e3",
+            "typeId": "plane69",
+            "x": "3376",
+            "y": "720",
+            "ai": "cruise",
+            "path": "3376,720 880,720 880,3408 3376,3408 3376,720",
+            "difficulty": "0.46"
           }
         ]
       }

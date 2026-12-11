@@ -8869,7 +8869,7 @@ var Laya = window.Laya = function(t) {
                 a = Math.asin(this.plane.radius / s.length);
               if (a > n) {
                 if (v.includedVec(this.plane.dir, e.dir) > a) continue;
-                if (s.length < this.guardRange || e.isShooting) return this.curTarget = e, this.evade(), void 0
+                if (s.length < this.guardRange || e.isShooting) return this.curTarget = e, this.plane.__wbNoEvade ? (this.plane.moveAlong(), void 0) : (this.evade(), void 0)
               } else a > r && (this.curTarget = e)
             } 0 == this.plane.enemys.length ? this.plane.changeState(gi) : (null == this.curTarget && (this.curTarget = this.plane.enemys[0]), this.curTarget.typeCode < 3 ? this.followTactics(this.curTarget) : this.boomZoomTactics(this.curTarget))
         }
@@ -8950,7 +8950,7 @@ var Laya = window.Laya = function(t) {
                 r = Math.asin(this.plane.radius / s.length);
               if (r > n) {
                 if (v.includedVec(this.plane.dir, e.dir) > r) continue;
-                if (s.length < this.guardRange || e.isShooting) return this.evade(), void 0
+                if (s.length < this.guardRange || e.isShooting) return this.plane.__wbNoEvade ? (this.plane.moveAlong(), void 0) : (this.evade(), void 0)
               }
             } this.plane.moveAlong()
         }
@@ -12764,7 +12764,14 @@ var Laya = window.Laya = function(t) {
         }
         if (s.gScene = this.gScene, e) return s;
         s.id = t.id, s.difficulty = t.difficulty, t.name && (s.name = t.name), // 配置里显式的 hp 覆盖默认血量；maxHP 跟着取大值，避免血条超过 100%（1% 血量的重伤友机除外）
-        t.hp && (s.hp = Number(t.hp), s.maxHP = Math.max(s.maxHP || 0, s.hp)), s.bEnemy = "false" != t.bEnemy;
+        t.hp && (s.hp = Number(t.hp), s.maxHP = Math.max(s.maxHP || 0, s.hp)), s.bEnemy = "false" != t.bEnemy; // 关卡级定制：wbNoEvade=1 让敌机沿巡逻线走，不切入规避急转弯；wbGun 可覆盖本机炮塔节奏/伤害
+        "1" === t.wbNoEvade && (s.__wbNoEvade = !0), t.wbGun && s.gunArr && s.gunArr.forEach(function(g) {
+          var w = t.wbGun;
+          ["rate", "interval", "fillTime", "atkRange"].forEach(function(k) {
+            null != w[k] && (g[k] = Number(w[k]))
+          });
+          null != w.dmgScale && g.bulletInfo && 1 & g.bulletInfo.atkMode && (g.damage = Math.max(1, Math.round((Number(g.bulletInfo.damage) || Number(g.damage) || 0) * Number(w.dmgScale))), g.bulletInfo.damage = g.damage)
+        });
         var r = g.parsePointsString(t.path);
         return s.setPath(r), r.length > 1 ? (s.loc = r[0], s.dir = r[1].sub(r[0]), s.moveAlong()) : (s.x = Number(t.x), s.y = Number(t.y), t.dir && (s.rotation = g.deg2rad(Number(t.dir)))), "cruise" == t.ai && s.changeState(gi), s
       }, s.onObjectDead = function(t) {
@@ -20709,7 +20716,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.10.0",
+        window.WB_VERSION = window.WB_VERSION || "1.11.0",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -21305,7 +21312,7 @@ s.showTaskInfo = function() {
     }(gn),
     Gn = function(t) {
       function e() {
-        this.miniMap = null, this.destFrame = null, this.vpFrame = null, this.objSpt = null, this.mission = null, this.scene = null, this.role = null, this.oldHP = 0, this.oldSpeed = 0, this.oldThrust = 0, this.taskObjID = null, this.duration = 0, this.oldLgth = 0, this.aimVec = null, this.wheelTouchID = -1, e.__super.call(this), this.hpImg.scrollRect = new K(0, 0, this.hpImg.width, this.hpImg.height), this.heatImg.scrollRect = new K(0, 0, 0, this.heatImg.height), this.miniMap = new ks, this.miniMap.size(200, 200), this.mapSpt.addChild(this.miniMap), this.mapSpt.scrollRect = new K(0, 0, 200, 200), this.objSpt = new Gi, this.vpFrame = new Gi, this.objSpt.addChild(this.vpFrame), this.mapSpt.addChild(this.objSpt), this.destFrame = new ks, this.destFrame.visible = !1, this.mapBox.addChild(this.destFrame), this.warnBox.visible = !1, i.stage.on("resize", this, this.onResize), i.stage.on("focus", this, this.onFocus, [!0]), i.stage.on("blur", this, this.onFocus, [!1]), this.onResize(), this.wheelImg.visible = _e.onMobile, this.pitchBtn.visible = _e.onMobile, this.btnBox.visible = _e.onMobile, this.guideArrow.visible = !1, this.weaponBtn.on("mousedown", this, this.onWeaponEvent, [0, !0]), this.weaponBtn.on("mouseup", this, this.onWeaponEvent, [0, !1]), this.weaponBtn.on("mouseout", this, this.onWeaponEvent, [0, !1]), this.weapon2Btn.on("mousedown", this, this.onWeaponEvent, [1, !0]), this.weapon2Btn.on("mouseup", this, this.onWeaponEvent, [1, !1]), this.weapon2Btn.on("mouseout", this, this.onWeaponEvent, [1, !1]), this.accBtn.on("mousedown", this, this.onSpeedEvent, [!0]), this.accBtn.on("mouseup", this, this.onSpeedEvent, [!1]), this.accBtn.on("mouseout", this, this.onSpeedEvent, [!1]), this.rollBtn.on("mousedown", this, this.onRollEvent, [!0]), this.rollBtn.on("mouseup", this, this.onRollEvent, [!1]), this.rollBtn.on("mouseout", this, this.onRollEvent, [!1]), this.pitchBtn.on("mousedown", this, this.onPitchEvent, [!0]), this.pitchBtn.on("mouseup", this, this.onPitchEvent, [!1]), this.pitchBtn.on("mouseout", this, this.onPitchEvent, [!1]), this.wheelImg.on("mousedown", this, this.onWheelDown), this.gesture.on("mousedown", this, this.onGestureDown)
+        this.miniMap = null, this.destFrame = null, this.vpFrame = null, this.objSpt = null, this.mission = null, this.scene = null, this.role = null, this.oldHP = 0, this.oldSpeed = 0, this.oldThrust = 0, this.taskObjID = null, this.duration = 0, this.oldLgth = 0, this.aimVec = null, this.wheelTouchID = -1, e.__super.call(this), this.hpImg.scrollRect = new K(0, 0, this.hpImg.width, this.hpImg.height), this.heatImg.scrollRect = new K(0, 0, 0, this.heatImg.height), this.miniMap = new ks, this.miniMap.size(200, 200), this.mapSpt.addChild(this.miniMap), this.mapSpt.scrollRect = new K(0, 0, 200, 200), this.objSpt = new Gi, this.vpFrame = new Gi, this.objSpt.addChild(this.vpFrame), this.mapSpt.addChild(this.objSpt), this.destFrame = new ks, this.destFrame.visible = !1, this.mapSpt.addChild(this.destFrame), this.warnBox.visible = !1, i.stage.on("resize", this, this.onResize), i.stage.on("focus", this, this.onFocus, [!0]), i.stage.on("blur", this, this.onFocus, [!1]), this.onResize(), this.wheelImg.visible = _e.onMobile, this.pitchBtn.visible = _e.onMobile, this.btnBox.visible = _e.onMobile, this.guideArrow.visible = !1, this.weaponBtn.on("mousedown", this, this.onWeaponEvent, [0, !0]), this.weaponBtn.on("mouseup", this, this.onWeaponEvent, [0, !1]), this.weaponBtn.on("mouseout", this, this.onWeaponEvent, [0, !1]), this.weapon2Btn.on("mousedown", this, this.onWeaponEvent, [1, !0]), this.weapon2Btn.on("mouseup", this, this.onWeaponEvent, [1, !1]), this.weapon2Btn.on("mouseout", this, this.onWeaponEvent, [1, !1]), this.accBtn.on("mousedown", this, this.onSpeedEvent, [!0]), this.accBtn.on("mouseup", this, this.onSpeedEvent, [!1]), this.accBtn.on("mouseout", this, this.onSpeedEvent, [!1]), this.rollBtn.on("mousedown", this, this.onRollEvent, [!0]), this.rollBtn.on("mouseup", this, this.onRollEvent, [!1]), this.rollBtn.on("mouseout", this, this.onRollEvent, [!1]), this.pitchBtn.on("mousedown", this, this.onPitchEvent, [!0]), this.pitchBtn.on("mouseup", this, this.onPitchEvent, [!1]), this.pitchBtn.on("mouseout", this, this.onPitchEvent, [!1]), this.wheelImg.on("mousedown", this, this.onWheelDown), this.gesture.on("mousedown", this, this.onGestureDown)
       }
       n(e, "com.ocean.ui.BattleUI", t);
       var s = e.prototype;
@@ -22340,12 +22347,12 @@ s.showTaskInfo = function() {
         // 章节 index 保留原值（美&德 0~9），getGateId / missionCfg[index] / 老存档进度完全不变
         this.__wbCampaign = "us";
         this.__wbJPChapters = [];
-        // 赤日沉旗：第一章《烽烟初起》12 关开放（id 133~144），其余章节保持「情报未解锁」占位
+        // 赤日沉旗：第一章《烽烟初起》免费开放、第二章《舰队东来》12000 银币可购买，其余保持「情报未解锁」占位
         this.wbJPChapterNames = ["烽烟初起", "舰队东来", "怒海争锋", "孤岛鏖战", "长空拉锯", "铁翼压境", "落日反击", "旭日西沉"];
         this.wbJPChapterPrices = [0, 12000, 28000, 52000, 98000, 49000, 240, 550];
         this.wbJPChapterGold = [0, 0, 0, 0, 0, 120, 240, 550];
         for (var jpc = 0; 8 > jpc; jpc++) {
-          var jph = 0 === jpc,
+          var jph = jpc <= 1,
             jch = new l("第" + window.wbCNNum(jpc + 1) + "章：" + (jph ? this.wbJPChapterNames[jpc] : "情报未解锁"), jpc + 1,
               jph ? this.wbJPChapterPrices[jpc] : 0, jph ? ((y.wbJPProgress()[jpc + 1] || {}).state || 0) : 1, !1, !1, this, !jph);
           jch.money2 = jph ? this.wbJPChapterGold[jpc] : 0, jch.wbWarzone = "jp", jch.wbPlaceholder = !jph;
@@ -23421,6 +23428,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.11.0\n　· 赤日沉旗第二章舰队东来开放游玩",
           "v1.10.0\n　· 还原英日战机数据，优化训练场解锁与金币机交易",
           "v1.9.6\n　· 修复训练场解锁异常",
           "v1.9.5\n　· 数据安全性修复",
