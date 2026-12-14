@@ -53,9 +53,9 @@ document.onkeydown = function (event) {
 </script>
 <script>
 
-// 字体方案：0=旧版(Bender,SimHei) / 1=新版(Bender,HarmonyOS)，默认旧版
+// 字体方案：0=旧版(原始 SimHei，不含 Bender) / 1=新版(Bender,HarmonyOS)，默认旧版
 window.__wbFontNew = !!window.__wbFontNew;
-window.__wbFontStack = function() { return window.__wbFontNew ? "Bender,HarmonyOS" : "Bender,SimHei"; };
+window.__wbFontStack = function() { return window.__wbFontNew ? "Bender,HarmonyOS" : "SimHei"; };
 // 中文数字（0-99）：「1」→「一」，章节编号显示统一用中文数字，不用阿拉伯数字
 window.wbCNNum = window.wbCNNum || function(n) {
   var d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"],
@@ -1280,6 +1280,19 @@ var Laya = window.Laya = function(t) {
       },
       t.wbSetAudioCacheVer = function(v) {
         try { window.localStorage.setItem(t.wbAudioCacheKey, String(v)) } catch (e) {}
+      },
+      t.wbAudioUrls = function() {
+        // 游戏用到的全部音频：8 首 BGM + 战斗/界面音效 + 语音播报，主界面与开屏共用
+        var out = [], i;
+        for (i = 0; i <= 7; i++) out.push("res/sound/bgMusic" + i + ".mp3");
+        [" (2)", " (4)", " (5)", "", "1", "2", "bomb", "die"].forEach(function(n) {
+          out.push("res/sound/" + n + ".mp3")
+        });
+        ["missionStart", "wb_accomplished", "wb_canceled", "wb_chapter", "wb_developed",
+          "wb_modified", "wb_purchased", "wb_reverted", "wb_skill", "wb_sold"].forEach(function(n) {
+          out.push("res/sound/" + n + ".wav")
+        });
+        return out
       },
       t.getHangarData = function(e) {
         var i;
@@ -20827,7 +20840,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.12.0",
+        window.WB_VERSION = window.WB_VERSION || "1.12.1",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -23286,23 +23299,14 @@ s.showTaskInfo = function() {
         // 版本号贴在开场内容正下方（content pivotY=100 -> 底边 = y-100+280 = y+180，再留 12px）
         this.versionTxt && this.versionTxt.pos(i.stage.width / 2 - 667, this.content.y + 192)
       }, s.wbBootAudioUrls = function() {
-        // 启动预缓存清单：游戏运行时会用到的全部音频（BGM + 战斗音效 + 语音提示）
-        var out = [], i;
-        for (i = 0; i <= 7; i++) out.push("res/sound/bgMusic" + i + ".mp3");
-        [" (2)", " (4)", " (5)", "", "1", "2", "bomb", "die"].forEach(function(n) {
-          out.push("res/sound/" + n + ".mp3")
-        });
-        ["missionStart", "wb_accomplished", "wb_canceled", "wb_chapter", "wb_developed",
-          "wb_modified", "wb_purchased", "wb_reverted", "wb_skill", "wb_sold"].forEach(function(n) {
-          out.push("res/sound/" + n + ".wav")
-        });
-        return out
+        // 启动预缓存清单：与「缓存资源」共用同一份全量音频列表
+        return y.wbAudioUrls()
       }, s.onResourceLoaded = function() {
         y.init(), b.init(), y.wbAudioApply(), y.wbBgApply();
         var self = this;
-        // 本地完全无缓存（新装或清过浏览器缓存）：进入游戏前先把全部音频缓存下来，
+        // 音频缓存版本缺失或落后（新装 / 清缓存 / 版本更新）：进入游戏前把全部音频补齐，
         // 图集/地图/地形等资源不阻塞，进游戏后再按需加载或手动缓存。
-        if (!y.wbGetCacheVer() && !y.wbGetAudioCacheVer()) {
+        if (y.wbGetAudioCacheVer() !== window.WB_VERSION) {
           var sounds = self.wbBootAudioUrls(), done = !1;
           self.__wbBootCachePending = !0;
           self.versionTxt && (self.versionTxt.text = "正在缓存资源 0%…");
@@ -23367,6 +23371,10 @@ s.showTaskInfo = function() {
           this.settingsBtn.on("click", this, this.showSettings), this.addChild(this.settingsBtn),
         // 帮助说明三张线稿预加载（v1.5.0）：避免第一次点「帮助说明」时短暂空白
         i.loader.load(["res/helpMc0001.png", "res/helpMc0002.png", "res/helpMc0003.png"]),
+        // 主界面自动补齐未缓存音频：BGM / 战斗音效 / 界面音效 / 语音，全部下载；不阻塞操作
+        y.wbGetAudioCacheVer() !== window.WB_VERSION && i.loader.load(y.wbAudioUrls(), _.create(this, function() {
+          y.wbSetAudioCacheVer(window.WB_VERSION)
+        })),
         // 版本变化检查：首次进入主界面自动弹一次更新日志
         this.wbCheckVersionLog()
       }
@@ -23481,7 +23489,7 @@ s.showTaskInfo = function() {
         var title = new us;
         title.text = "资 源 缓 存", title.font = window.__wbFontStack(), title.fontSize = 24, title.color = "#ffe9a8", title.bold = !0, title.align = "center", title.width = W, title.height = 34, title.pos(0, 22), box.addChild(title);
         var desc = new us;
-        desc.text = "提前下载关卡所需的图集、地图与地形资源，减少进入关卡时的卡顿。", desc.font = window.__wbFontStack(), desc.fontSize = 15, desc.color = "#b9c9d6", desc.align = "center", desc.width = W - 60, desc.height = 24, desc.pos(30, 72), box.addChild(desc);
+        desc.text = "提前下载关卡图集、地图与地形，以及全部音频（BGM / 音效 / 语音）。", desc.font = window.__wbFontStack(), desc.fontSize = 15, desc.color = "#b9c9d6", desc.align = "center", desc.width = W - 60, desc.height = 24, desc.pos(30, 72), box.addChild(desc);
         var pbg = new Gi;
         pbg.graphics.drawRect(0, 0, 440, 18, "#22384a"), pbg.pos(70, 130), box.addChild(pbg);
         var bar = new Gi;
@@ -23497,7 +23505,7 @@ s.showTaskInfo = function() {
         var cbDeco = new Gi;
         cbDeco.pos((W - 140) / 2, 212), this.wbUIBtn(cbDeco.graphics, 0, 0, 140, 50), cbDeco.mouseEnabled = !1, box.addChild(cbDeco);
         this.__wbCachePanel = { mask: mask, box: box, bar: bar, pct: pct, status: status };
-        var list = this.wbCacheUrls();
+        var list = this.wbCacheUrls().concat(y.wbAudioUrls());
         this.__wbCacheTotal = list.length;
         i.loader.load(list, _.create(this, this.wbOnCachePhase1), _.create(this, this.wbOnCacheProgress, null, !1))
       }, s.wbOnCacheProgress = function(t) {
@@ -23532,7 +23540,8 @@ s.showTaskInfo = function() {
         p.bar.graphics.clear(), p.bar.graphics.drawRect(0, 0, 440 * (.75 + .25 * v), 18, "#e8c56a"), p.bar.repaint(), p.pct.text = Math.round(75 + 25 * v) + "%"
       }, s.wbOnCacheDone = function() {
         var p = this.__wbCachePanel;
-        y.wbSetCacheVer(window.WB_VERSION), this.cacheBtn && (this.cacheBtn.label = "资源已缓存");
+        y.wbSetCacheVer(window.WB_VERSION), y.wbSetAudioCacheVer(window.WB_VERSION),
+          this.cacheBtn && (this.cacheBtn.label = "资源已缓存");
         p && (p.bar.graphics.clear(), p.bar.graphics.drawRect(0, 0, 440, 18, "#e8c56a"), p.bar.repaint(), p.pct.text = "100%", p.status.text = "缓存完成，进入关卡将更流畅。"),
           i.timer.once(1200, this, this.wbCloseCachePanel)
       }, s.wbCloseCachePanel = function() {
@@ -23554,7 +23563,7 @@ s.showTaskInfo = function() {
         listBox.size(W - 52, VH), listBox.pos(26, 84),
           listBox.scrollRect = new K(0, 0, W - 52, VH), listBox.mouseEnabled = !0, box.addChild(listBox);
         var listContent = new Gi;
-        listContent.size(W - 52, 720), listBox.addChild(listContent), listContent._wbH = 720;
+        listContent.size(W - 52, 620), listBox.addChild(listContent), listContent._wbH = 620;
         this.settingsBox = listBox, this.settingsContent = listContent;
         var tx = function(str, fs, color, x, y, w, align, bold) {
           var t = new us;
@@ -23579,7 +23588,7 @@ s.showTaskInfo = function() {
           ["battle", "局内音乐", "战斗中的 BGM"]
         ];
         for (var ri = 0; ri < defs.length; ri++) (function(def, idx) {
-          var key = def[0], ry = 90 + idx * 90, row = new Gi;
+          var key = def[0], ry = 6 + idx * 90, row = new Gi;
           row.size(W - 60, 84), row.pos(30, ry), row.mouseEnabled = !0, listContent.addChild(row);
           var rg = row.graphics;
           var l1 = new us;
@@ -23633,9 +23642,9 @@ s.showTaskInfo = function() {
           r.wbLabelText = t, r.wbSubText = d;
           return r
         };
-        mkRowBtn("序列码验证", "输入序列码，解锁隐藏内容", 360, this.onSerialCodeClick);
-        mkRowBtn("作弊选项", "开关各类辅助功能", 414, function() { self.showCheatMenu(!0) });
-        var bgRow = mkRowBtn("", "", 468, function() { self.showBgMenu() });
+        mkRowBtn("序列码验证", "输入序列码，解锁隐藏内容", 276, this.onSerialCodeClick);
+        mkRowBtn("作弊选项", "开关各类辅助功能", 330, function() { self.showCheatMenu(!0) });
+        var bgRow = mkRowBtn("", "", 384, function() { self.showBgMenu() });
         this.__wbBgRow = bgRow;
         var syncBgRow = function() {
           var cur = y.wbBgGet();
@@ -23643,9 +23652,9 @@ s.showTaskInfo = function() {
           bgRow.wbSubText.text = "当前：" + y.wbBgNames[cur] + "（点击进入背景库）"
         };
         (this.__wbSettingsSync || (this.__wbSettingsSync = [])).push(syncBgRow), syncBgRow();
-        var uiRow = mkRowBtn("", "", 522, function() { self.wbUIStyleToggle() });
-        var hdRow = mkRowBtn("", "", 576, function() { self.wbHDToggle() });
-        var fontRow = mkRowBtn("", "", 630, function() { self.wbFontToggle() });
+        var uiRow = mkRowBtn("", "", 438, function() { self.wbUIStyleToggle() });
+        var hdRow = mkRowBtn("", "", 492, function() { self.wbHDToggle() });
+        var fontRow = mkRowBtn("", "", 546, function() { self.wbFontToggle() });
         var syncPref = function() {
           var u = !!y.storage.__wbUIStyle, h = !!y.storage.__wbHD, f = !!y.storage.__wbFont;
           uiRow.wbLabelText.text = "界面样式：" + (u ? "新版 UI" : "旧版 UI");
@@ -23841,6 +23850,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.12.1\n　· 部分修复",
           "v1.12.0\n　· 缓存优化\n　· 字体更新（可于设置更换）\n　· 部分成就略作修改\n　· UI更新（可于设置更换）\n　· 清晰度更新（可于设置更换）\n　· 增加主界面背景（可于设置更换）",
           "v1.11.0\n　· 赤日沉旗第二章舰队东来开放游玩",
           "v1.10.0\n　· 还原英日战机数据，优化训练场解锁与金币机交易",
