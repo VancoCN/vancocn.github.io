@@ -1,6 +1,6 @@
 window.ARC_VERSIONS = {
   "latest": "7.3.1c",
-  "updated_at": "2026-12-15T01:49:55+00:00",
+  "updated_at": "2026-12-15T10:06:08+00:00",
   "history": [
     {
       "version": "7.3.1c",
@@ -9,7 +9,7 @@ window.ARC_VERSIONS = {
       "size_human": "2.1 GB",
       "last_modified": null,
       "url": "https://arcaea-static.lowiro-cdn.net/To65xWPsFEWqNLa2SFEg4ZGiIysy8gnjjsnHeeT4Dezsrt3sRdSS1BczIbviRkLmsaeY2YRbt83_E_Pq141xUo_TTHAOlv5b5_ZezzlYxsmVuG1zQmU0reKIuqYofu9Vn-BCbhI2cCl-WuU?filename=arcaea_7.3.1c.apk",
-      "url_fetched_at": "2026-12-15T01:49:55+00:00"
+      "url_fetched_at": "2026-12-15T10:06:08+00:00"
     },
     {
       "version": "7.3.0c",
@@ -40,6 +40,12 @@ window.ARC_VERSIONS = {
     }
   ],
   "checks": [
+    {
+      "time": "2026-12-15T10:06:08+00:00",
+      "status": "unchanged",
+      "version": "7.3.1c",
+      "url": "https://arcaea-static.lowiro-cdn.net/To65xWPsFEWqNLa2SFEg4ZGiIysy8gnjjsnHeeT4Dezsrt3sRdSS1BczIbviRkLmsaeY2YRbt83_E_Pq141xUo_TTHAOlv5b5_ZezzlYxsmVuG1zQmU0reKIuqYofu9Vn-BCbhI2cCl-WuU?filename=arcaea_7.3.1c.apk"
+    },
     {
       "time": "2026-12-15T01:49:55+00:00",
       "status": "unchanged",
@@ -1830,12 +1836,6 @@ window.ARC_VERSIONS = {
     },
     {
       "time": "2026-11-01T05:27:08+00:00",
-      "status": "unchanged",
-      "version": "7.1.0c",
-      "url": "https://arcaea-static.lowiro-cdn.net/cnNxmjUpSBpaxduim8-aHAbotc964oqu0lIUDPfY97SuCsT98hu-eciETyABsKrWVuZ2ZE5Wf6GZLziFyKB73HRnYj8EJ4EtoPXz_fi0FZEt1r6RKQH8ySZ7XvKMrNJycvL76WccvszZOuo?filename=arcaea_7.1.0c.apk"
-    },
-    {
-      "time": "2026-11-01T02:36:35+00:00",
       "status": "unchanged",
       "version": "7.1.0c",
       "url": "https://arcaea-static.lowiro-cdn.net/cnNxmjUpSBpaxduim8-aHAbotc964oqu0lIUDPfY97SuCsT98hu-eciETyABsKrWVuZ2ZE5Wf6GZLziFyKB73HRnYj8EJ4EtoPXz_fi0FZEt1r6RKQH8ySZ7XvKMrNJycvL76WccvszZOuo?filename=arcaea_7.1.0c.apk"
