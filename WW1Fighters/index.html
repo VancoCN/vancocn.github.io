@@ -1281,6 +1281,77 @@ var Laya = window.Laya = function(t) {
       t.wbSetAudioCacheVer = function(v) {
         try { window.localStorage.setItem(t.wbAudioCacheKey, String(v)) } catch (e) {}
       },
+      // ===== 上一次作战简报：独立 localStorage，不进存档码 / 导出 / 导入，与回放无关 =====
+      t.wbBriefKey = "DFLastBrief",
+      t.wbSaveLastBrief = function(rec) {
+        try { window.localStorage.setItem(t.wbBriefKey, JSON.stringify(rec)) } catch (e) {}
+      },
+      t.wbLoadLastBrief = function() {
+        try { var v = window.localStorage.getItem(t.wbBriefKey); return v ? JSON.parse(v) : null } catch (e) { return null }
+      },
+      t.wbBriefLevelLabel = function(m) {
+        var cfg = m && m.missionCfg || {}, id = parseInt(m && m.gateIndex) || 0, ch, gate;
+        if ("jp" === cfg.warzone) {
+          ch = parseInt(cfg.chapter) || Math.floor((id - 133) / 12) + 1;
+          gate = parseInt(cfg.gate) || ((id - 133) % 12 + 1);
+          return "\u8d64\u65e5\u6c89\u65d7 " + ch + "-" + gate
+        }
+        if (0 === id) return "\u8bad\u7ec3\u573a 1";
+        if (id >= 122 && id <= 128) return "\u8bad\u7ec3\u573a " + (id - 120);
+        ch = Math.ceil(id / 12), gate = ((id - 1) % 12) + 1;
+        return ch + "-" + gate
+      },
+      t.wbBriefDifficulty = function(m) {
+        var cfg = m && m.missionCfg || {}, objs = cfg.object || [], d, i, arr = [];
+        for (i = 0; i < objs.length; i++) {
+          d = parseFloat(objs[i] && objs[i].difficulty);
+          if (!isNaN(d) && d > 0) arr.push(Math.min(1, d))
+        }
+        if (arr.length) {
+          d = 0;
+          for (i = 0; i < arr.length; i++) d += arr[i];
+          return Math.max(.15, Math.min(1, d / arr.length))
+        }
+        return Math.max(.15, Math.min(.9, .25 + Math.ceil((parseInt(m && m.gateIndex) || 1) / 12) * .05))
+      },
+      t.wbCaptureBrief = function(m, win, silver, gold, honor) {
+        try {
+          if (!m || !m.role || !m.missionCfg) return;
+          var cfg = m.missionCfg, plane = m.__wbPlaneCfg || {},
+            startHP = Number(m.__wbStartHP) || Number(m.role.maxHP) || 1,
+            hp = Math.max(0, Number(m.role.hp) || 0),
+            lost = Math.max(0, Math.round(startHP - hp)),
+            pct = Math.round(lost / startHP * 1e3) / 10,
+            ms = Math.max(0, Math.round(Number(m.__wbElapsedMs) || 0)),
+            dmg = Math.max(0, Math.round(Number(window.__wbBriefDmg) || 0)),
+            ammo = Math.max(0, Math.round(Number(window.__wbBriefAmmo) || 0)),
+            kills = Math.max(0, Number(m.__wbEnemyDown) || Number(m.__wbKills) || 0),
+            total = Math.max(0, Number(m.__wbEnemyTotal) || 0),
+            diff = t.wbBriefDifficulty(m),
+            sec = Math.floor(ms / 1e3), mm = Math.floor(sec / 60), ss = sec % 60,
+            dur = (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss,
+            dps = ms > 0 ? Math.round(dmg / (ms / 1e3) * 10) / 10 : dmg,
+            sv = Math.max(0, Math.round(Number(silver) || 0)),
+            gd = Math.max(0, Math.round(Number(gold) || 0)),
+            hn = Math.max(0, Math.round(Number(honor) || 0)),
+            sWin = win ? 1 : 0,
+            sKill = total > 0 ? Math.min(1, kills / total) : (win ? 1 : 0),
+            sDmg = Math.min(1, dmg / (600 + total * 500)),
+            sHP = Math.max(0, 1 - pct / 100),
+            sReward = Math.min(1, sv / Math.max(1, Number(cfg.prize) || 1)),
+            score = 3 * sWin + 2 * sKill + 1.5 * sDmg + 1.5 * sHP + sReward + Math.min(1, .7 + diff);
+          score = Math.round(Math.max(1, Math.min(10, score)) * 10) / 10;
+          t.wbSaveLastBrief({
+            level: t.wbBriefLevelLabel(m), name: cfg.name || "", win: !!win,
+            planeId: plane.id || "", planeName: plane.name || m.role.name || "",
+            planeSrc: plane.src || "", planeCountry: parseInt(plane.country) || 1,
+            dur: dur, ms: ms, at: Date.now(),
+            kills: kills, ammo: ammo, dps: dps, dmg: dmg,
+            silver: sv, gold: gd, honor: hn,
+            lost: lost, pct: pct, score: score, diff: Math.round(diff * 100) / 100
+          })
+        } catch (e) {}
+      },
       t.wbAudioUrls = function() {
         // 游戏用到的全部音频：8 首 BGM + 战斗/界面音效 + 语音播报，主界面与开屏共用
         var out = [], i;
@@ -8902,7 +8973,7 @@ var Laya = window.Laya = function(t) {
       n(e, "com.ocean.game.buff.BurnBuff", t);
       var s = e.prototype;
       return s.update = function(t) {
-        this.totalTime += t, this.totalTime > 1e3 && (this.totalTime = 0, this.duration--, this.owner.bEnemy && (this.owner.__wbPFire = !0, this.owner.__wbPLast && (this.owner.__wbPDmg = (this.owner.__wbPDmg || 0) + this.dps)), this.owner.hp -= this.dps, 0 == this.duration && this.owner.removeBuff(this))
+        this.totalTime += t, this.totalTime > 1e3 && (this.totalTime = 0, this.duration--, this.owner.bEnemy && (this.owner.__wbPFire = !0, this.owner.__wbPLast && (this.owner.__wbPDmg = (this.owner.__wbPDmg || 0) + this.dps, window.__wbBriefDmg = (window.__wbBriefDmg || 0) + this.dps)), this.owner.hp -= this.dps, 0 == this.duration && this.owner.removeBuff(this))
       }, s.onAdd = function() {
         this.smoke = new as(this.owner, "smoke"), this.owner.gScene.addToLayer(this.smoke, 3)
       }, s.onRemove = function() {
@@ -12038,7 +12109,7 @@ var Laya = window.Laya = function(t) {
         var i = t * (1 + (Math.random() - .5) / 10);
         Math.random() < this.defenseRate && (i /= 3)
         // 战绩归因必须先于扣血：扣血到 0 会同步派发 dead 事件，onObjectDead 需要读到这些标记
-        this.bEnemy && e && (this.__wbPFire = !1, e.bMainRole ? (this.__wbPDmg = (this.__wbPDmg || 0) + i, this.__wbPLast = !0) : this.__wbPLast = !1), this.hp -= i
+        this.bEnemy && e && (this.__wbPFire = !1, e.bMainRole ? (this.__wbPDmg = (this.__wbPDmg || 0) + i, this.__wbPLast = !0, window.__wbBriefDmg = (window.__wbBriefDmg || 0) + i) : this.__wbPLast = !1), this.hp -= i
       }, s.changeState = function(t) {
         this.curState.onExitState(), this.curState = i.__isClass(t) ? new t(this) : t, this.curState.onEnterState()
       }, s.update = function(t) {
@@ -12184,7 +12255,7 @@ var Laya = window.Laya = function(t) {
           this.parentObj.gScene.playSound(this.bulletInfo.fireSound, this.parentObj.loc)
         }
       }, s.fireAtOnce = function(t, e) {
-        y.storage.__wb_ammoOn && this.parentObj.bMainRole || (this.bulletNum -= 1);
+        this.parentObj && this.parentObj.bMainRole && (window.__wbBriefAmmo = (window.__wbBriefAmmo || 0) + 1), y.storage.__wb_ammoOn && this.parentObj.bMainRole || (this.bulletNum -= 1);
         for (var i = 1 == this.gunNum ? 0 : this.gunGap / (this.gunNum - 1), s = 0; s < this.gunNum; s++) {
           var n = (1 - this.gunNum) / 2 * i + i * s,
             r = this.dir.perp();
@@ -12759,10 +12830,11 @@ var Laya = window.Laya = function(t) {
         var e = $n.instance.curPlaneCfg;
         // 双人模式：P1 用选关界面左键选的机型（未选则回退车库当前机）
         y.storage.__wb_twoPlayer && y.storage.__wb_p1Plane && (e = y.getObjectByID(y.storage.__wb_p1Plane) || e);
+        this.__wbPlaneCfg = e;
         this.playerTypeCode = parseInt(e.typeCode) || 1;
         this.role = this.parseObject(e, !0), this.role.loc = g.parsePointsString(t.bornPos)[0], this.role.rotation = g.deg2rad(Number(t.bornDir)), this.role.on("dead", this, this.onObjectDead), this.role.setMainRole(), this.role.bEnemy = !1,
         // 改造加成：主炮伤害 / 装填 / 机身血量 / 着火率（v1.3.1）
-        wbApplyRemake(this.role, e.id), wbApplySkills(this.role);
+        wbApplyRemake(this.role, e.id), wbApplySkills(this.role), this.__wbStartHP = this.role.hp;
         // 精通技能状态：不死鸟每局一次 + 免伤期 + 抗震窗口，每关开头清空，避免跨关残留
         this.role.__wbPhoenixUsed = !1, this.role.__wbInvulnUntil = 0, this.role.__wbBufferUntil = 0, this.role.__wbBufferCd = 0;
         var s;
@@ -12775,7 +12847,7 @@ var Laya = window.Laya = function(t) {
         // 夜间关（6-5）：叠一层夜色滤镜；非夜间关清掉，避免跨关残留
         this.__wbNight ? this.wbMakeNight() : this.wbClearNight();
         // 成就统计：本关敌机总数（用于 0-8「全歼」判定）与自机受伤标记（用于 0-8「无伤」判定）
-        this.__wbKills = 0, this.__wbHurt = !1, this.__wbEnemyTotal = 0;
+        this.__wbKills = 0, this.__wbHurt = !1, this.__wbEnemyTotal = 0, this.__wbEnemyDown = 0, this.__wbElapsedMs = 0, window.__wbBriefDmg = 0, window.__wbBriefAmmo = 0;
         for (var wbe in t.object) {
           var wbo = t.object[wbe];
           wbo && "false" != wbo.bEnemy && this.__wbEnemyTotal++
@@ -12902,7 +12974,7 @@ var Laya = window.Laya = function(t) {
         var st = y.storage;
         if (t == this.role) return st.crashCount = (st.crashCount || 0) + 1, y.storage.__wb_twoPlayer && this.role2 ? this.onPlayerCrashed(0) : this.gameOver(!1), void 0; // 坠毁=自机被摧毁
         if (t == this.role2) return this.onPlayerCrashed(1), void 0;
-        if (t.bEnemy)
+        if (t.bEnemy && (this.__wbEnemyDown = (this.__wbEnemyDown || 0) + 1))
           if (t instanceof com.ocean.game.Aircraft) {
             // 成就「谁才是挑战者」：统计本关击落数（0-8 需要全歼）
             this.__wbKills = (this.__wbKills || 0) + 1;
@@ -13231,6 +13303,7 @@ var Laya = window.Laya = function(t) {
         return !!(n && (2 === n.location || "ShiftRight" === n.code))
       }, s.onUpdate = function() {
         if (!this.bPause && this.role) {
+          this.__wbElapsedMs = (this.__wbElapsedMs || 0) + i.timer.delta;
           // 飞行员档案：按出击机型累计驾驶时长（idx 0=战斗机 1=攻击机 2=轰炸机 3=运输/侦察）
           var st = y.storage, ti = (this.playerTypeCode || 1) - 1;
           st.flyTime || (st.flyTime = [0, 0, 0, 0]), ti >= 0 && ti <= 3 && (st.flyTime[ti] = (st.flyTime[ti] || 0) + i.timer.delta);
@@ -14978,7 +15051,7 @@ s.showTaskInfo = function() {
             var n = this.parentObj.dir.perp();
             this.side *= -1, n.scale(this.side * this.gunGap), e = e.add(n)
           }
-          t.init(e, this.parentObj.dir, this.parentObj), this.parentObj.gScene.addToLayer(t, 2), y.storage.__wb_ammoOn && this.parentObj.bMainRole || (this.bulletNum -= 1)
+          t.init(e, this.parentObj.dir, this.parentObj), this.parentObj.gScene.addToLayer(t, 2), this.parentObj && this.parentObj.bMainRole && (window.__wbBriefAmmo = (window.__wbBriefAmmo || 0) + 1), y.storage.__wb_ammoOn && this.parentObj.bMainRole || (this.bulletNum -= 1)
         }
       }, s.update = function(t) {
         if (this.bulletNum <= 0) return this.cdTime += t, this.cdTime > this.fillTime && (this.cdTime = 0, this.bulletNum = this._ammo), void 0;
@@ -20840,7 +20913,7 @@ s.showTaskInfo = function() {
       function e() {
         this.versionTxt = null, this.content = null, e.__super.call(this),
         // JSON 里的 "v2.0.0" 是原版样例残留 -> 运行时用 WB_VERSION 覆盖，并改成通栏居中样式
-        window.WB_VERSION = window.WB_VERSION || "1.12.1",
+        window.WB_VERSION = window.WB_VERSION || "1.13.1",
         this.versionTxt && (this.versionTxt.text = "v" + window.WB_VERSION, this.versionTxt.width = 1334, this.versionTxt.align = "center", this.versionTxt.color = "#9a9a9a", this.versionTxt.fontSize = 16)
       }
       n(e, "ui.SplashUIUI", t);
@@ -23850,6 +23923,7 @@ s.showTaskInfo = function() {
         var view = new Gi;
         view.pos(40, 80), view.size(W - 80, H - 120), box.addChild(view), this.__wbChangelogView = view;
         var logs = [
+          "v1.13.1\n　· 更新了作战简报功能\n　· 修复了一些显示异常的问题",
           "v1.12.1\n　· 部分修复",
           "v1.12.0\n　· 缓存优化\n　· 字体更新（可于设置更换）\n　· 部分成就略作修改\n　· UI更新（可于设置更换）\n　· 清晰度更新（可于设置更换）\n　· 增加主界面背景（可于设置更换）",
           "v1.11.0\n　· 赤日沉旗第二章舰队东来开放游玩",
@@ -24442,7 +24516,7 @@ s.showTaskInfo = function() {
         // 成就区滚动：卸载原生监听（滚轮 / 拖拽），避免面板关掉后仍在响应
         this.__wbAchWheel && (window.removeEventListener("wheel", this.__wbAchWheel, !1), this.__wbAchWheel = null),
         this.onAchDragEnd(), this.achBox = null, this.achContent = null, this.achTitle = null,
-        this.closeCheatMenu(), this.closeSkillPanel(),
+        this.closeCheatMenu(), this.closeSkillPanel(), this.closeBriefPanel(),
         this.pilotPanel && (this.pilotPanel.removeSelf(), this.pilotPanel = null), this.pilotPanelBox && (this.pilotPanelBox.removeSelf(), this.pilotPanelBox = null)
       },
         // ===== 作弊选项（二级菜单）=====
@@ -24815,11 +24889,12 @@ s.showTaskInfo = function() {
             return w
           },
           BW2 = 145, BH = 44, BOT_Y = n - 58, GAP = 12,
-          pairW = 3 * BW2 + 2 * GAP, bx0 = (s - pairW) / 2;
+          pairW = 4 * BW2 + 3 * GAP, bx0 = (s - pairW) / 2;
         // 中下：导出 / 导入 / 精通技能 并排；序列码验证与作弊选项已移入主界面「设置」（v1.9.0）
         mkBtn.call(this, "导出存档", bx0, BOT_Y, this.onExportClick, BW2, BH);
         mkBtn.call(this, "导入存档", bx0 + BW2 + GAP, BOT_Y, this.onImportClick, BW2, BH);
         mkBtn.call(this, "精通技能", bx0 + 2 * (BW2 + GAP), BOT_Y, this.showSkillPanel, BW2, BH);
+        mkBtn.call(this, "作战简报", bx0 + 3 * (BW2 + GAP), BOT_Y, this.showBriefPanel, BW2, BH);
         // 右上角：× 关闭
         mkBtn.call(this, "×", W - 52, 12, this.closePilotPanel, 38, 38, 24);
         // 点击名字改名：文本命中区不稳定 -> 同样登记兜底矩形（editPilotName 内已做防抖）
@@ -24844,10 +24919,9 @@ s.showTaskInfo = function() {
           sp = new Gi;
         sp.size(PW, PH), sp.pos(0, 0), sp.mouseEnabled = !0;
         sp.graphics.drawRect(0, 0, PW, PH, "#0b1b28fa", "#e8c56a", 3);
-        sp.graphics.drawRect(0, 0, PW, 60, "#10283a");
-        sp.graphics.drawRect(0, 60, PW, 2, "#e8c56a");
-        sp.graphics.drawRect(24, 12, 4, 34, "#e8c56a");
-        this.wbUIPanel(sp.graphics, PW, PH, 0), sp.repaint();
+        sp.graphics.drawRect(2, 2, PW - 4, 58, "#10283a");
+        sp.graphics.drawRect(2, 60, PW - 4, 2, "#e8c56a");
+        this.wbUIPanel(sp.graphics, PW, PH, 60), sp.repaint();
         var tx = function(str, size, color, x, y2, w, align, bold) {
           var T = new us;
           T.text = str, T.font = window.__wbFontStack(), T.fontSize = size, T.color = color, T.x = x, T.y = y2;
@@ -24928,7 +25002,101 @@ s.showTaskInfo = function() {
         var a = [];
         if (this.__wbPanelBtns) for (var i3 = 0; i3 < this.__wbPanelBtns.length; i3++) "skill" !== this.__wbPanelBtns[i3].tag && a.push(this.__wbPanelBtns[i3]);
         this.__wbPanelBtns = a
-      }, s.buildAchPanel = function(e, t, n) {
+      },
+      // ===== 上一次作战简报（本地记录，仅最近一次）=====
+      s.showBriefPanel = function() {
+        if (this.briefPanel) return;
+        this.closeCheatMenu(), this.closeSkillPanel();
+        var self = this, rec = y.wbLoadLastBrief(),
+          PW = 960, PH = 600, PR = this.wbPilotRect || { x: 0, y: 0 },
+          host = this.pilotPanelBox || this.pilotPanel || b.layer,
+          sp = new Gi;
+        sp.size(PW, PH), sp.pos(0, 0), sp.mouseEnabled = !0;
+        sp.graphics.drawRect(0, 0, PW, PH, "#0b1b28fa", "#e8c56a", 3);
+        sp.graphics.drawRect(2, 2, PW - 4, 58, "#10283a");
+        sp.graphics.drawRect(2, 60, PW - 4, 2, "#e8c56a");
+        this.wbUIPanel(sp.graphics, PW, PH, 60), sp.repaint();
+        var tx = function(str, size, color, x, y2, w, align, bold) {
+          var T = new us;
+          T.text = str, T.font = window.__wbFontStack(), T.fontSize = size, T.color = color, T.x = x, T.y = y2;
+          null != w && (T.width = w, T.align = align || "left"), T.bold = !!bold, sp.addChild(T);
+          return T
+        };
+        tx("\u4e0a\u4e00\u6b21\u4f5c\u6218\u7b80\u62a5", 26, "#ffe9a8", 40, 8, 520, "left", !0);
+        tx("\u4ec5\u4fdd\u7559\u6700\u8fd1\u4e00\u5c40 \u00b7 \u672c\u5730\u8bb0\u5f55", 13, "#7f9cb2", 40, 36, 700);
+        var reg = this.__wbPanelBtns || (this.__wbPanelBtns = []);
+        var mkB = function(lab, x, y2, cb, bw, bh, fs) {
+          var bt = new hn("main/btn2Skin.png", lab);
+          bt.size(bw, bh), bt.anchorX = bt.anchorY = 0, bt.labelSize = fs || 15, bt.labelFont = window.__wbFontStack(),
+            bt.labelColors = "#ffffff,#ffffff,#ffffff,#888888", bt.x = x, bt.y = y2,
+            bt.on("click", self, function() { self.wbPanelFire(cb) }), sp.addChild(bt);
+          reg.push({ x: PR.x + x, y: PR.y + y2, w: bw, h: bh, cb: cb, tag: "brief" });
+          return bt
+        };
+        mkB("\u00d7", PW - 52, 12, this.closeBriefPanel, 38, 38, 24);
+        if (!rec) {
+          tx("\u6682\u65e0\u4f5c\u6218\u8bb0\u5f55", 30, "#8fb0c8", 0, 260, PW, "center", !0);
+          tx("\u5b8c\u6210\u4e00\u5c40\u6218\u6597\u540e\u5373\u53ef\u67e5\u770b\u4e0a\u4e00\u5c40\u7684\u4f5c\u6218\u7b80\u62a5\u3002", 16, "#6d8ba3", 0, 312, PW, "center");
+          host.addChild(sp), this.briefPanel = sp;
+          return
+        }
+        // 评分横幅
+        sp.graphics.drawRect(40, 76, PW - 80, 70, "#10283a", "#e8c56a", 2);
+        sp.graphics.drawRect(40, 76, 6, 70, "#ffd75e"), sp.repaint();
+        tx("\u7efc\u5408\u8bc4\u5206", 14, "#8fb0c8", 62, 78, 160);
+        var sc = new us;
+        sc.text = String(rec.score), sc.font = window.__wbFontStack(), sc.fontSize = 42, sc.bold = !0,
+          sc.color = rec.score >= 8 ? "#ffd75e" : rec.score >= 5 ? "#9fd8b0" : "#ff9e8a",
+          sc.x = 62, sc.y = 92, sp.addChild(sc);
+        tx("/ 10", 18, "#7f9cb2", 210, 108, 80);
+        tx("\u8bc4\u5206\u4f9d\u636e\uff1a\u4efb\u52a1\u5b8c\u6210 / \u51fb\u843d / \u4f24\u5bb3 / \u751f\u5b58 / \u5956\u52b1 / \u5173\u5361\u96be\u5ea6", 13, "#7f9cb2", 260, 88, 620);
+        tx("\u5173\u5361\u96be\u5ea6\u7cfb\u6570 " + (rec.diff || 0), 13, "#8fb0c8", 260, 112, 620);
+        // 机种卡（带贴图）
+        sp.graphics.drawRect(40, 158, PW - 80, 96, "#0c1f2e", "#24425a", 1);
+        sp.graphics.drawRect(40, 158, 5, 96, "#3c6d8c"), sp.repaint();
+        this.wbUICard(sp.graphics, 40, 158, PW - 80, 96, !0), sp.repaint();
+        try {
+          var im = new ks(rec.planeCountry >= 3 ? "res/atlas/picon_" + (rec.planeSrc || "") + ".png" : "icon/" + (rec.planeSrc || "") + ".png");
+          im.scrollRect = null, im.size(170, 92), im.pos(66, 160), sp.addChild(im)
+        } catch (e) {}
+        tx("\u9a7e\u9a76\u673a\u79cd", 14, "#7f9cb2", 272, 170, 220);
+        tx(rec.planeName || "-", 24, "#ffe9a8", 272, 192, 400, "left", !0);
+        tx((rec.win ? "\u4efb\u52a1\u5b8c\u6210 \u00b7 \u80dc\u5229" : "\u4efb\u52a1\u672a\u5b8c\u6210 \u00b7 \u5931\u8d25"), 18,
+          rec.win ? "#9fd8b0" : "#ff9e8a", 680, 196, 260, "left", !0);
+        // 明细卡：两列五行
+        var rows = [
+          ["\u5173\u5361\uff08\u7f16\u53f7\uff09", (rec.level || "#")],
+          ["\u5173\u5361\u540d\u79f0", (rec.name || "-")],
+          ["\u4efb\u52a1\u7528\u65f6", (rec.dur || "00:00")],
+          ["\u51fb\u843d\u654c\u65b9\u5355\u4f4d", (rec.kills || 0) + " \u4e2a"],
+          ["\u6d88\u8017\u5f39\u836f", (rec.ammo || 0) + " \u53d1"],
+          ["\u7efc\u5408 DPS", String(rec.dps || 0)],
+          ["\u9020\u6210\u7684\u4f24\u5bb3", String(rec.dmg || 0)],
+          ["\u83b7\u53d6\u8d44\u6e90", "\u94f6\u5e01 +" + (rec.silver || 0) + " / \u91d1\u5e01 +" + (rec.gold || 0) + " / \u519b\u529f +" + (rec.honor || 0)],
+          ["\u81ea\u8eab\u635f\u5931\u8840\u91cf", (rec.lost || 0) + " \u70b9\uff08" + (rec.pct || 0) + "%\uff09"],
+          ["\u5b8c\u6210\u65f6\u95f4", (function() {
+            var d = new Date(rec.at || Date.now()), p = function(n) { return (n < 10 ? "0" : "") + n };
+            return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes())
+          })()]
+        ],
+          CW = 430, CH = 56, SX = 40, SY = 272, GX = 20, GY = 8;
+        for (var k = 0; k < rows.length; k++) {
+          var col = k % 2, ri = Math.floor(k / 2),
+            x2 = SX + col * (CW + GX), y2 = SY + ri * (CH + GY);
+          sp.graphics.drawRect(x2, y2, CW, CH, "#0c1f2e", "#24425a", 1);
+          sp.graphics.drawRect(x2, y2, 4, CH, "#3c6d8c"), sp.repaint();
+          self.wbUICard(sp.graphics, x2, y2, CW, CH, !1), sp.repaint();
+          tx(rows[k][0], 14, "#7f9cb2", x2 + 16, y2 + 8, CW - 32);
+          tx(rows[k][1], 18, "#ffe9a8", x2 + 16, y2 + 26, CW - 32, "left", !0);
+        }
+        host.addChild(sp), this.briefPanel = sp
+      }, s.closeBriefPanel = function() {
+        if (!this.briefPanel) return;
+        this.briefPanel.removeSelf(), this.briefPanel = null;
+        var a = [];
+        if (this.__wbPanelBtns) for (var i3 = 0; i3 < this.__wbPanelBtns.length; i3++) "brief" !== this.__wbPanelBtns[i3].tag && a.push(this.__wbPanelBtns[i3]);
+        this.__wbPanelBtns = a
+            }, s.buildAchPanel = function(e, t, n) {
         // ========== 成就区域（档案面板右侧）：鼠标滚轮 / 拖拽查看 ==========
         var c2 = y.wbAchDefs, i2 = y.wbAchGet(),
           RX = t - 280,
@@ -25105,7 +25273,7 @@ s.showTaskInfo = function() {
         var c = s ? 2 : 0;
         n ? c *= 2 : 0, y.storage.gold += c;
         var u = s ? t.honor : Math.ceil(t.honor / 5);
-        n ? u *= 2 : 0, y.storage.honour += u, y.storage.totalCost += c, y.saveData(), this.bkImg.skin = s ? "battle/uiVictoryWnd.png" : "battle/uiFailWnd.png", this.stateTxt.color = s ? "#ffffff" : "#ff0000", this.stateTxt.text = s ? "胜利" : "失败", this.coinTxt.color = s ? "#ffffff" : "#ff0000", this.coinTxt.text = String(l), this.goldTxt.color = s ? "#ffffff" : "#ff0000", this.goldTxt.text = String(c), this.honorTxt.color = s ? "#ffffff" : "#ff0000", this.honorTxt.text = String(u), this.x = (i.stage.width - this.width) / 2, this.y = -360
+        n ? u *= 2 : 0, y.storage.honour += u, y.storage.totalCost += c, y.saveData(), this.bkImg.skin = s ? "battle/uiVictoryWnd.png" : "battle/uiFailWnd.png", this.stateTxt.color = s ? "#ffffff" : "#ff0000", this.stateTxt.text = s ? "胜利" : "失败", this.coinTxt.color = s ? "#ffffff" : "#ff0000", this.coinTxt.text = String(l), this.goldTxt.color = s ? "#ffffff" : "#ff0000", this.goldTxt.text = String(c), this.honorTxt.color = s ? "#ffffff" : "#ff0000", this.honorTxt.text = String(u), this.x = (i.stage.width - this.width) / 2, this.y = -360, y.wbCaptureBrief(t, s, l, c, u)
       }
       n(e, "com.ocean.ui.ResultUI", t);
       var s = e.prototype;
