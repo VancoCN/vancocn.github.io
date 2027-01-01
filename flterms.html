@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Florr-Rebloom 用户协议</title>
+<style>
+  @font-face {
+    font-family: 'Ubuntu';
+    src: url('Ubuntu-M.ttf') format('truetype');
+    font-weight: 400 500;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Ubuntu';
+    src: url('Ubuntu-B.ttf') format('truetype');
+    font-weight: 600 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; min-height: 100%; }
+  body {
+    background: #1ea761;
+    font-family: 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+  }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 760px; margin: 0 auto;
+    padding: 52px 24px 48px;
+  }
+  h1 {
+    color: #fff;
+    font: 700 36px/1.2 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    letter-spacing: .01em;
+    -webkit-text-stroke: 1.5px #0b5a30;
+    paint-order: stroke fill;
+    text-align: center;
+  }
+  .meta {
+    margin-top: 8px;
+    color: #ffe763;
+    font: 700 14px/1.5 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: .6px #0b5a30;
+    paint-order: stroke fill;
+    text-align: center;
+  }
+  .card {
+    margin-top: 26px;
+    background: #157a4c;
+    border: 3px solid #0e5c39;
+    border-radius: 6px;
+    padding: 30px 34px 26px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .card p, .card li {
+    color: #fff;
+    font: 500 15px/1.85 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  }
+  .card p + p { margin-top: 10px; }
+  .card h2 {
+    margin: 22px 0 8px;
+    color: #ffe763;
+    font: 700 18px/1.4 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  }
+  .card h2:first-child { margin-top: 0; }
+  .card ol { list-style: none; }
+  .card ol li { position: relative; padding-left: 22px; margin-top: 6px; }
+  .card ol li::before {
+    content: attr(data-n);
+    position: absolute; left: 0; top: 0;
+    color: #9fe3bf;
+    font-weight: 700;
+  }
+  .card a { color: #ffe763; text-decoration: none; word-break: break-all; }
+  .card a:hover { text-decoration: underline; }
+  .back {
+    margin-top: 26px;
+    text-align: center;
+  }
+  .back a {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 220px; height: 50px;
+    color: #fff; text-decoration: none;
+    font: 700 18px/1 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    letter-spacing: .05em;
+    -webkit-text-stroke: 1px #0f6b16;
+    paint-order: stroke fill;
+    background: #1dd129;
+    border: 3px solid #17a921;
+    border-radius: 5px;
+    transition: background-color 180ms cubic-bezier(.22,.61,.36,1);
+  }
+  .back a:hover { background: #2be036; }
+  .back a:active { background: #18ba24; }
+  .footer {
+    margin-top: 26px;
+    text-align: center;
+    color: #fff;
+    font: 500 14px/1.7 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: 1px #0b5a30;
+    paint-order: stroke fill;
+  }
+  .footer a { color: #ffe763; text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    h1 { font-size: 26px; }
+    .card { padding: 22px 18px 20px; }
+    .wrap { padding: 36px 14px 36px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+  <h1>Florr-Rebloom 用户协议</h1>
+  <div class="meta">最后更新：2027 年 1 月 1 日</div>
+  <div class="card">
+    <p>欢迎使用 Florr-Rebloom（以下简称“本软件”）。本软件是 florr.io 的离线单机版本，由 Vanco（以下简称“作者”）基于 Florr_Clone 团队的开源服务端代码打包发布，仅供个人学习与娱乐使用。</p>
+    <p>请在使用前仔细阅读本协议。您下载、安装或使用本软件，即视为您已阅读并同意接受本协议的全部条款。如不同意，请停止使用并删除本软件。</p>
+
+    <h2>一、软件性质与许可</h2>
+    <ol>
+      <li data-n="1.">本软件为免费、非商业的第三方同人作品，与 florr.io 官方及其开发团队无关，也未获得其授权或认可。</li>
+      <li data-n="2.">作者授予您一项个人的、非独占的、不可转让的许可，允许您在个人设备上下载、安装并使用本软件。</li>
+      <li data-n="3.">未经作者书面许可，不得将本软件或其修改版本用于任何商业用途，包括但不限于出售、付费下载、捆绑销售或作为付费服务的一部分。</li>
+    </ol>
+
+    <h2>二、知识产权</h2>
+    <ol>
+      <li data-n="1.">本软件服务端代码来源于 Florr_Clone 团队的开源项目（<a href="https://github.com/xcx0902/florrio-world" target="_blank" rel="noopener">github.com/xcx0902/florrio-world</a>），其著作权归原作者所有。</li>
+      <li data-n="2.">florr.io 的名称、美术、音频及其他游戏资源的相关权利归其各自权利人所有。本软件仅出于学习与离线游玩目的进行打包与适配。</li>
+      <li data-n="3.">若相关权利人认为本软件侵犯了您的合法权益，请通过下方联系方式与作者取得联系，作者将在核实后及时处理（包括停止分发或删除相关内容）。</li>
+    </ol>
+
+    <h2>三、账号与数据</h2>
+    <ol>
+      <li data-n="1.">本软件为纯本地离线运行，不提供联网服务器，不会将您的任何数据上传至作者或第三方。</li>
+      <li data-n="2.">账号、存档、设置等数据仅保存在您本机的 %LOCALAPPDATA%\FlorrRebloom 目录中，由您自行管理。删除该目录、清理系统或卸载软件将导致存档丢失。</li>
+      <li data-n="3.">请勿在多台设备之间共享或覆盖同一份数据目录；作者不对因误删、覆盖、系统故障等造成的存档丢失负责。</li>
+    </ol>
+
+    <h2>四、使用规范</h2>
+    <ol>
+      <li data-n="1.">您不得利用本软件从事任何违反中华人民共和国法律法规或您所在地区法律法规的行为。</li>
+      <li data-n="2.">您不得删除、篡改本软件中关于作者与开源来源的署名及致谢信息，也不得冒充官方或作者发布本软件。</li>
+      <li data-n="3.">本软件内含的管理指令（如 /give、/npc 等）仅用于本地单机游玩与调试，不应用于任何在线服务或多人环境中的作弊行为。</li>
+    </ol>
+
+    <h2>五、免责声明</h2>
+    <ol>
+      <li data-n="1.">本软件按“现状”提供，作者不对其适用性、稳定性、无错误或不侵犯第三方权利作出任何明示或暗示的保证。</li>
+      <li data-n="2.">在适用法律允许的最大范围内，作者不对因使用或无法使用本软件而产生的任何直接或间接损失（包括但不限于存档丢失、设备故障、数据损坏）承担责任。</li>
+      <li data-n="3.">本软件未进行数字签名，首次运行可能触发操作系统的安全提示，请自行判断是否继续运行。</li>
+    </ol>
+
+    <h2>六、协议变更</h2>
+    <ol>
+      <li data-n="1.">作者可能根据版本更新或法律要求修订本协议。修订后的协议随新版本或下载页发布，继续使用本软件即视为接受修订后的条款。</li>
+    </ol>
+
+    <h2>七、联系方式</h2>
+    <ol>
+      <li data-n="1.">GitHub 仓库：<a href="https://github.com/VancoCN/FlorrRebloom" target="_blank" rel="noopener">github.com/VancoCN/FlorrRebloom</a>（可通过 Issues 反馈）</li>
+      <li data-n="2.">下载页：<a href="https://vancocn.github.io/download.html">vancocn.github.io/download.html</a></li>
+    </ol>
+  </div>
+  <div class="back"><a href="https://vancocn.github.io/download.html">返回下载页</a></div>
+  <div class="footer">
+    服务端代码来源：<a href="https://github.com/xcx0902/florrio-world" target="_blank" rel="noopener">Florr_Clone团队</a><br>
+    FlorrRebloom作者：Vanco
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  // Native title-screen background: flat petals + dots, no shadows.
+  var cv = document.getElementById('bg');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var petals = [], dots = [];
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!petals.length) init();
+  }
+  function init() {
+    for (var i = 0; i < 30; i++) petals.push({ x: rand(-60, W + 60), y: rand(-60, H + 60), s: rand(11, 26), rot: rand(0, 6.28), vr: rand(-0.07, 0.07), vx: rand(-4, 4), vy: rand(2, 7), a: rand(0.03, 0.055) });
+    for (var k = 0; k < 34; k++) petals.push({ x: rand(-80, W + 80), y: rand(-80, H + 80), s: rand(26, 62), rot: rand(0, 6.28), vr: rand(-0.09, 0.09), vx: rand(-6, 6), vy: rand(4, 12), a: rand(0.055, 0.09) });
+    for (var j = 0; j < 9; j++) dots.push({ x: rand(0, W), y: rand(0, H), r: rand(4.5, 8.5), pink: j % 3 === 1, vx: rand(-4, 4), vy: rand(4, 10), ph: rand(0, 6.28) });
+  }
+  function petalPath(s) {
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.62);
+    ctx.quadraticCurveTo(s * 0.12, -s * 0.78, s * 0.26, -s * 0.55);
+    ctx.lineTo(s * 0.62, s * 0.16);
+    ctx.quadraticCurveTo(s * 0.72, s * 0.42, s * 0.44, s * 0.48);
+    ctx.lineTo(-s * 0.44, s * 0.48);
+    ctx.quadraticCurveTo(-s * 0.72, s * 0.42, -s * 0.62, s * 0.16);
+    ctx.lineTo(-s * 0.26, -s * 0.55);
+    ctx.quadraticCurveTo(-s * 0.12, -s * 0.78, 0, -s * 0.62);
+    ctx.closePath();
+  }
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    ctx.fillStyle = '#1ea761';
+    ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < petals.length; i++) {
+      var p = petals[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.y - p.s > H + 30) { p.y = -p.s - 30; p.x = rand(-40, W + 40); }
+      if (p.x < -p.s - 40) p.x = W + p.s + 40;
+      if (p.x > W + p.s + 40) p.x = -p.s - 40;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = 'rgba(0,0,0,' + p.a.toFixed(3) + ')';
+      petalPath(p.s);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (var j = 0; j < dots.length; j++) {
+      var d = dots[j];
+      d.ph += dt * 1.1;
+      d.x += (d.vx + Math.sin(d.ph) * 5) * dt;
+      d.y += d.vy * dt;
+      if (d.y - d.r > H + 20) { d.y = -d.r - 20; d.x = rand(0, W); }
+      if (d.x < -20) d.x = W + 20;
+      if (d.x > W + 20) d.x = -20;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = d.pink ? '#ff94c9' : '#ffffff';
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
