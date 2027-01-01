@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlorrRebloom - 下载</title>
+<style>
+  @font-face {
+    font-family: 'Ubuntu';
+    src: url('Ubuntu-M.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; }
+  body {
+    background: #1ea761;
+    font-family: 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 720px; margin: 0 auto;
+    padding: 64px 24px 48px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #emblem { width: 84px; height: 84px; display: block; }
+  h1 {
+    margin-top: 14px;
+    color: #fff;
+    font: 900 52px/1.1 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    letter-spacing: .015em;
+    -webkit-text-stroke: 3px #0b5a30;
+    paint-order: stroke fill;
+    text-align: center;
+  }
+  .subtitle {
+    margin-top: 8px;
+    color: #fff;
+    font: 700 19px/1.4 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: 1.5px #0b5a30;
+    paint-order: stroke fill;
+    text-align: center;
+  }
+  #download {
+    margin-top: 36px;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 320px; height: 64px;
+    appearance: none; outline: 0; cursor: pointer; text-decoration: none;
+    color: #fff;
+    font: 800 24px/1 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    letter-spacing: .06em;
+    -webkit-text-stroke: 1.5px #0f6b16;
+    paint-order: stroke fill;
+    background: #1dd129;
+    border: 3px solid #17a921;
+    border-radius: 5px;
+    transition: background-color 180ms cubic-bezier(.22,.61,.36,1);
+  }
+  #download:hover { background: #2be036; }
+  #download:active { background: #18ba24; }
+  .hint {
+    margin-top: 16px;
+    color: #fff;
+    font: 700 16px/1.5 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: 1px #0b5a30;
+    paint-order: stroke fill;
+    text-align: center;
+  }
+  .repo {
+    margin-top: 18px;
+    color: #fff;
+    font: 700 15px/1.5 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: 1px #0b5a30;
+    paint-order: stroke fill;
+    text-align: center;
+  }
+  .repo a { color: #ffe763; text-decoration: none; }
+  .repo a:hover { text-decoration: underline; }
+  #size {
+    margin-top: 8px;
+    color: #ffe763;
+    font: 700 15px/1.4 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: 1px #0b5a30;
+    paint-order: stroke fill;
+  }
+  .footer {
+    margin-top: 44px;
+    text-align: center;
+    color: #fff;
+    font: 500 14px/1.7 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+    -webkit-text-stroke: 1px #0b5a30;
+    paint-order: stroke fill;
+  }
+  .footer a { color: #ffe763; text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    h1 { font-size: 38px; -webkit-text-stroke-width: 2px; }
+    #download { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+  <img id="emblem" src="emblem.png" alt="FlorrRebloom">
+  <h1>FlorrRebloom</h1>
+  <div class="subtitle">florr.io 离线单机版 · 单文件免安装 · Windows x64</div>
+  <a id="download" href="https://github.com/VancoCN/FlorrRebloom/releases/latest/download/FlorrRebloom.exe">下载 Windows 版</a>
+  <div class="hint">下载后双击 FlorrRebloom.exe 即可游玩</div>
+  <div id="size"></div>
+  <div class="repo">游戏本体仓库：<a href="https://github.com/VancoCN/FlorrRebloom" target="_blank" rel="noopener">github.com/VancoCN/FlorrRebloom</a></div>
+  <div class="footer">
+    服务端代码来源：<a href="https://github.com/xcx0902/florrio-world" target="_blank" rel="noopener">Florr_Clone团队</a><br>
+    FlorrRebloom作者：Vanco
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  // Native title-screen background: flat petals + dots, no shadows.
+  var cv = document.getElementById('bg');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var petals = [], dots = [];
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!petals.length) init();
+  }
+  function init() {
+    for (var i = 0; i < 30; i++) petals.push({ x: rand(-60, W + 60), y: rand(-60, H + 60), s: rand(11, 26), rot: rand(0, 6.28), vr: rand(-0.07, 0.07), vx: rand(-4, 4), vy: rand(2, 7), a: rand(0.03, 0.055) });
+    for (var k = 0; k < 34; k++) petals.push({ x: rand(-80, W + 80), y: rand(-80, H + 80), s: rand(26, 62), rot: rand(0, 6.28), vr: rand(-0.09, 0.09), vx: rand(-6, 6), vy: rand(4, 12), a: rand(0.055, 0.09) });
+    for (var j = 0; j < 9; j++) dots.push({ x: rand(0, W), y: rand(0, H), r: rand(4.5, 8.5), pink: j % 3 === 1, vx: rand(-4, 4), vy: rand(4, 10), ph: rand(0, 6.28) });
+  }
+  function petalPath(s) {
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.62);
+    ctx.quadraticCurveTo(s * 0.12, -s * 0.78, s * 0.26, -s * 0.55);
+    ctx.lineTo(s * 0.62, s * 0.16);
+    ctx.quadraticCurveTo(s * 0.72, s * 0.42, s * 0.44, s * 0.48);
+    ctx.lineTo(-s * 0.44, s * 0.48);
+    ctx.quadraticCurveTo(-s * 0.72, s * 0.42, -s * 0.62, s * 0.16);
+    ctx.lineTo(-s * 0.26, -s * 0.55);
+    ctx.quadraticCurveTo(-s * 0.12, -s * 0.78, 0, -s * 0.62);
+    ctx.closePath();
+  }
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    ctx.fillStyle = '#1ea761';
+    ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < petals.length; i++) {
+      var p = petals[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.y - p.s > H + 30) { p.y = -p.s - 30; p.x = rand(-40, W + 40); }
+      if (p.x < -p.s - 40) p.x = W + p.s + 40;
+      if (p.x > W + p.s + 40) p.x = -p.s - 40;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = 'rgba(0,0,0,' + p.a.toFixed(3) + ')';
+      petalPath(p.s);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (var j = 0; j < dots.length; j++) {
+      var d = dots[j];
+      d.ph += dt * 1.1;
+      d.x += (d.vx + Math.sin(d.ph) * 5) * dt;
+      d.y += d.vy * dt;
+      if (d.y - d.r > H + 20) { d.y = -d.r - 20; d.x = rand(0, W); }
+      if (d.x < -20) d.x = W + 20;
+      if (d.x > W + 20) d.x = -20;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = d.pink ? '#ff94c9' : '#ffffff';
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+
+  // Show the exe size from the latest GitHub release asset (CORS-permitted).
+  var SIZE_URL = 'https://github.com/VancoCN/FlorrRebloom/releases/latest/download/FlorrRebloom.exe';
+  try {
+    fetch(SIZE_URL, { method: 'HEAD' }).then(function (r) {
+      var len = Number(r.headers.get('content-length'));
+      if (r.ok && len > 0) {
+        document.getElementById('size').textContent =
+          'FlorrRebloom.exe · ' + (len / 1048576).toFixed(1) + ' MB · 构建 2027-01-01.15';
+      }
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
