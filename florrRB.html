@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FlorrRebloom - 下载</title>
+<title>FlorrRebloom下载页</title>
 <style>
   @font-face {
     font-family: 'Ubuntu';
@@ -109,7 +109,7 @@
 <div class="wrap">
   <img id="emblem" src="emblem.png" alt="FlorrRebloom">
   <h1>FlorrRebloom</h1>
-  <div class="subtitle">florr.io 离线单机版 · 单文件免安装 · Windows x64</div>
+  <div class="subtitle">florr.io 离线单机 · 单文件免安装 · Windows x64</div>
   <a id="download" href="https://github.com/VancoCN/FlorrRebloom/releases/latest/download/FlorrRebloom.exe">下载 Windows 版</a>
   <div class="hint">下载后双击 FlorrRebloom.exe 即可游玩</div>
   <div id="size"></div>
@@ -198,7 +198,7 @@
       var asset = rel && (rel.assets || []).filter(function (a) { return a.name === 'FlorrRebloom.exe'; })[0];
       if (asset && asset.size > 0) {
         document.getElementById('size').textContent =
-          'FlorrRebloom.exe · ' + (asset.size / 1048576).toFixed(1) + ' MB · 构建 2027-01-01.15';
+          'FlorrRebloom.exe · ' + (asset.size / 1048576).toFixed(1) + ' MB';
       }
     }).catch(function () {});
   } catch (e) {}
